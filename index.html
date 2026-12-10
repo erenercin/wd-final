@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Işık'ta Karanlık</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="game">
+    <canvas id="view"></canvas>
+    <div id="crt"></div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div id="hp-wrap">
+        <div class="label">CAN</div>
+        <div id="hp-bar"><div id="hp-fill"></div></div>
+      </div>
+      <div id="inv">
+        <span id="inv-weapon" class="slot">Elin boş</span>
+        <span id="inv-fis" class="slot">Fiş: 0</span>
+        <span id="inv-key" class="slot hidden"></span>
+      </div>
+      <div id="objective"><span class="tag">HEDEF</span><span id="objective-text"></span></div>
+      <canvas id="minimap" width="160" height="110"></canvas>
+      <div id="prompt" class="hidden"></div>
+      <div id="boss" class="hidden">
+        <div id="boss-name"></div>
+        <div id="boss-bar"><div id="boss-fill"></div></div>
+      </div>
+      <div id="toast"></div>
+      <div id="hurt"></div>
+    </div>
+
+    <!-- Diyalog -->
+    <div id="dialog" class="hidden">
+      <div id="dialog-name"></div>
+      <div id="dialog-text"></div>
+      <div id="dialog-hint">E / Boşluk / Tık ▸</div>
+    </div>
+
+    <!-- Ekranlar -->
+    <div id="screen-start" class="screen">
+      <h1>IŞIK'TA <span>KARANLIK</span></h1>
+      <p class="sub">Bir kampüs, bir balta, çok fazla zombi.</p>
+      <button id="btn-start">OYUNA BAŞLA</button>
+      <div class="controls">
+        <div><b>WASD</b> yürü</div><div><b>Shift</b> koş</div>
+        <div><b>Fare</b> bak</div><div><b>Sol tık / F</b> saldır</div>
+        <div><b>E</b> etkileşim</div><div><b>Esc</b> fareyi bırak</div>
+      </div>
+      <p class="credit">Web Design dönem projesi · v0.2</p>
+    </div>
+
+    <div id="screen-dead" class="screen hidden">
+      <h1 class="red">ÖLDÜN</h1>
+      <p class="sub">Kampüs seni yuttu kanka.</p>
+      <button id="btn-retry">TEKRAR DENE</button>
+    </div>
+
+    <div id="screen-end" class="screen hidden">
+      <h1 id="end-title">DEMO SONU</h1>
+      <p class="sub" id="end-text"></p>
+      <button id="btn-end">BAŞA DÖN</button>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

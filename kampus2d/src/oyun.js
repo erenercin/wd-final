@@ -40,7 +40,7 @@ function karartSprite(im) {
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
   for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const l = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11);
-    if (l > 200) { p[i] = 255; p[i + 1] = 30; p[i + 2] = 40; } else { const k = l / 255; p[i] = 18 + k * 40; p[i + 1] = 8 + k * 14; p[i + 2] = 26 + k * 60; } }
+    if (l > 215) { p[i] = 255; p[i + 1] = 24; p[i + 2] = 32; } else if (l > 170) { p[i] = 54; p[i + 1] = 2; p[i + 2] = 18; } else { const k = l / 255; p[i] = 8 + k * 30; p[i + 1] = 2 + k * 6; p[i + 2] = 12 + k * 34; } }
   x.putImageData(d, 0, 0); return c;
 }
 const team = [], yurt = [], inv = { kk: 150, kart: 0, simit: 0 };
@@ -95,14 +95,14 @@ addNpc('rakip', near(JUNCTION.x, JUNCTION.z), 'left', 'Efe');
 addNpc('hoca', IC.amf.hoca, 'down', 'Emre Hoca');
 addNpc('habibe', IC.dk.boss, 'down', 'Habibe Hoca');
 await Promise.all(Object.values(NPC_SKIN).map(loadChar));
-// Gofret: okulun ünlü köpeği. Başta bekçinin yanında yatar, başlangıç yaratığından sonra konuşur ve peşine takılır.
-{ const bk = npcs.find((n) => n.id === 'bekci'); if (bk) { const p = nearestFree(bk.x + 1, bk.y); npcs.push({ id: 'gofret', x: p[0], y: p[1], dir: 'left', ad: 'Gofret', hayvan: true }); } }
+// Köpük: okulun ünlü köpeği. Başta bekçinin yanında yatar, başlangıç yaratığından sonra konuşur ve peşine takılır.
+{ const bk = npcs.find((n) => n.id === 'bekci'); if (bk) { const p = nearestFree(bk.x + 1, bk.y); npcs.push({ id: 'gofret', x: p[0], y: p[1], dir: 'left', ad: 'Köpük', hayvan: true }); } }
 // kodla çizilen NPC'ler: Emre Hoca (siyah saç, gözlük, mavi ceket), Efe (kaslı, gözlüklü, siyah saçlı rakip)
 for (const [id, ad, L] of [
   ['hoca', 'HocaWeb', { cins: 0, ten: 1, sac: 9, sacRenk: 0, ust: 2, ustRenk: 1, alt: 0, altRenk: 1, gozluk: 1 }],
   ['rakip', 'Efe', { cins: 0, vucut: 1, ten: 2, sac: 0, sacRenk: 0, ust: 3, ustRenk: 6, alt: 0, altRenk: 0, gozluk: 1 }],
   ['habibe', 'Habibe', { cins: 1, boy: 1, ten: 0, sac: 2, sacRenk: 3, ust: 2, ustRenk: 4, alt: 2, altRenk: 1 }],
-  ['asistan', 'Asistan', { cins: 0, ten: 1, sac: 1, sacRenk: 1, ust: 4, ustRenk: 5, alt: 0, altRenk: 3, gozluk: 1, sakal: 3, aksesuar: 2 }],
+  ['asistan', 'Asistan', { cins: 0, vucut: 2, ten: 1, sac: 7, sacRenk: 1, ust: 4, ustRenk: 5, alt: 0, altRenk: 3, gozluk: 1, sakal: 1 }],
 ]) { const h = karakterCiz(L); sheets[ad] = h.sheet; faces[ad] = h.face; NPC_SKIN[id] = ad; const n = npcs.find((x) => x.id === id); if (n) n.skin = ad; }
 sheets.Gofret = await img('Actor/Animal/Dog/SpriteSheet.png'); faces.Gofret = await img('Actor/Animal/Dog/Faceset.png'); NPC_SKIN.gofret = 'Gofret';
 const NPC = (id) => npcs.find((n) => n.id === id);
@@ -133,8 +133,9 @@ const EGITMENLER = [
     once: ['Dokuzuncu dönemimdeyim. TEAM FF\'nin yöneticisiyim.', 'Patronumuz DK\'nın içinde. Öğrenci değil... Daha da kötüsü!'], sonra: ['Yenildim... Ama O\'nu durduramazsın.', 'Sarı saçlı, kısa boylu... ve hiç kimseyi geçirmez!'] },
 ];
 for (const e of EGITMENLER) { const p = yerOf(e.yer); if (p) npcs.push({ ...e, x: p[0], y: p[1], egitmen: true }); }
-npcs.push({ id: 'asistan', ad: 'Araştırma Görevlisi', skin: 'Asistan', x: IC.dk.asistan[0], y: IC.dk.asistan[1], dir: 'down', egitmen: true, takim: [['eksimis', 21], ['profesor', 21], ['lamba', 22]], kk: 500,
-  once: ['Hocam meşgul. Randevunuz var mı?', 'Yok mu? O zaman önce benim kâğıtlarımı okuyacaksın. Kırmızı kalemle!'], sonra: ['Tamam, tamam... Hoca yukarıda, kürsüde.', 'Ama uyarayım: "Final Haftası" adında bir yaratığı var. Ben bile korkuyorum.'] });
+npcs.push({ id: 'asistan', ad: 'Asistan', skin: 'Asistan', x: IC.dk.asistan[0], y: IC.dk.asistan[1], dir: 'down', egitmen: true, takim: [['eksimis', 21], ['profesor', 21], ['lamba', 22]], kk: 500,
+  once: ['Hocam meşgul. Randevunuz var mı?', 'Yok mu? Güzel. O zaman önce benim quizime giriyorsun.', 'Adını kâğıdın sağ üstüne yazmışsın. Sol üst olacaktı. Sıfır.', 'Soruyu okurken dudakların kıpırdadı, kopya şüphesi. Yine sıfır.', 'Bir de kâğıt A4 değil, Letter. Eksi beş.', 'İtiraz mı ediyorsun? Dilekçe yok, savaş var!'],
+  sonra: ['Tamam, tamam... Quizden 100 aldın.', 'Ama kâğıdı 3 dakika geç teslim ettin. Yani 0. ...Şaka şaka.', 'Hoca yukarıda, kürsüde. "Final Haftası" diye bir yaratığı var. Ben bile korkuyorum.'] });
 await Promise.all(EGITMENLER.map((e) => loadChar(e.skin)));
 const yasayan = () => team.some((c) => c.hp > 0);
 let yuru = null;
@@ -199,7 +200,7 @@ function kaanYerlestir(n) {
 const toplam = () => team.length + yurt.length;
 const kaanErken = (r) => !r.asama && toplam() < 2;
 function kaanRed() {
-  say(['Efe|Hop hop! Tek yaratıkla mı geziyorsun?', 'Efe|Ben ezik dövmem. Git otlardan bir tane daha yakala, öyle gel.', ...(P.gofret ? ['Gofret|Haklı. Hayatında ilk defa haklı. Hadi otlara!'] : [])], () => muzik('gece'), 'rakip');
+  say(['Efe|Hop hop! Tek yaratıkla mı geziyorsun?', 'Efe|Ben ezik dövmem. Git otlardan bir tane daha yakala, öyle gel.', ...(P.gofret ? ['Köpük|Haklı. Hayatında ilk defa haklı. Hadi otlara!'] : [])], () => muzik('gece'), 'rakip');
 }
 function rakipTalk() {
   const n = NPC('rakip'), a = KAAN[n.asama || 0], k = RAKIP[P.starter] || 'wifi';
@@ -309,7 +310,7 @@ function ogret(c, k, cb) {
   }, { cancel: false, info: (v) => moveInfo(v === '-' ? k : v) }));
 }
 
-// ---------- hedef (sol üst + ok) ve Gofret'in ipuçları ----------
+// ---------- hedef (sol üst + ok) ve Köpük'ün ipuçları ----------
 let yakinOt = null, yakinOtK = '';
 function enYakinOt() { // oyuncuya en yakın uzun ot karosu (halka halka arar)
   const key = P.x + ',' + P.y; if (key === yakinOtK) return yakinOt;
@@ -322,46 +323,46 @@ const KARSI = { 'SU': 'BİTKİ ya da ELEKTRİK', 'ATEŞ': 'SU', 'BİTKİ': 'ATE�
 function gorev() {
   const kaan = NPC('rakip'), hoca = NPC('hoca'), bk = NPC('bekci'), gf = NPC('gofret'), ka = kaan?.asama || 0;
   if (!team.length) return { m: 'Nizamiyedeki bekçiyi bul', h: bk && [bk.x, bk.y], i: [] };
-  if (!P.gofret) return { m: 'Bekçinin köpeği Gofret\'in yanına git', h: gf && [gf.x, gf.y], i: [] };
-  if (toplam() < 2) return { m: 'Uzun otlarda bir yaratık yakala', h: enYakinOt(), i: ['Gofret|Koyu yeşil uzun otlara gir ve içinde dolaş. Bir yaratık atlayacak.', 'Gofret|Savaşta önce SALDIR ile canını azalt. Can çubuğu kırmızıya düşünce ÇANTA > Öğrenci Kartı!', `Gofret|Şu an ${inv.kart || 0} kartın var. Biterse Kafe'nin yanındaki kantinde satılıyor.`] };
+  if (!P.gofret) return { m: 'Bekçinin köpeği Köpük\'ün yanına git', h: gf && [gf.x, gf.y], i: [] };
+  if (toplam() < 2) return { m: 'Uzun otlarda bir yaratık yakala', h: enYakinOt(), i: ['Köpük|Koyu yeşil uzun otlara gir ve içinde dolaş. Bir yaratık atlayacak.', 'Köpük|Savaşta önce SALDIR ile canını azalt. Can çubuğu kırmızıya düşünce ÇANTA > Öğrenci Kartı!', `Köpük|Şu an ${inv.kart || 0} kartın var. Biterse Kafe'nin yanındaki kantinde satılıyor.`] };
   if (ka === 0) {
     const rk = SPECIES[RAKIP[P.starter]], lv = Math.max(...team.map((c) => c.lvl));
     return { m: 'Kavşaktaki Efe\'yi yen', h: [kaan.x, kaan.y], i: [
-      rk ? `Gofret|Efe kulübeden ${rk.ad} almış, tipi ${rk.tip}. Ona karşı ${KARSI[rk.tip] || 'güçlü bir'} yaratık iyi gider.` : 'Gofret|Efe kavşakta bekliyor.',
-      lv < 7 ? 'Gofret|Ama acele etme. Otlarda biraz kapış, Sv7 olunca git.' : 'Gofret|Hazır görünüyorsun. Ok Efe\'yi gösteriyor.',
-      'Gofret|T ile takımını aç, kime karşı iyiyse onu "Öne al".', 'Gofret|Bu arada su kenarlarında da yaratık var. Çaycı Hüsnü\'den olta iste!'] };
+      rk ? `Köpük|Efe kulübeden ${rk.ad} almış, tipi ${rk.tip}. Ona karşı ${KARSI[rk.tip] || 'güçlü bir'} yaratık iyi gider.` : 'Köpük|Efe kavşakta bekliyor.',
+      lv < 7 ? 'Köpük|Ama acele etme. Otlarda biraz kapış, Sv7 olunca git.' : 'Köpük|Hazır görünüyorsun. Ok Efe\'yi gösteriyor.',
+      'Köpük|T ile takımını aç, kime karşı iyiyse onu "Öne al".', 'Köpük|Bu arada su kenarlarında da yaratık var. Çaycı Hüsnü\'den olta iste!'] };
   }
-  if (hoca && !hoca.beaten) return { m: 'AMF\'deki Web Design hocasını bul', h: [hoca.x, hoca.y], i: ['Gofret|Hoca AMF\'nin içinde: kapıdan gir, sağdaki derslikte. Önce CSS soruları sorar; yanlış bilirsen ipucu verir, dert etme.', 'Gofret|Sonra savaş var. Yaratıkların Sv11-12 olsun. Hoca ekranı bozarsa panik yok, iki tur sonra düzelir.', 'Gofret|Yolda Kafe var: çaycı bedava iyileştirir, kantinden simit ve kart alırsın.'] };
-  if (kaan && !kaan.beaten) return { m: `Efe'yi bul ve yen (${ka + 1}/5)`, h: [kaan.x, kaan.y], i: ['Gofret|Efe her seferinde güçleniyor. Sen de otlarda kapış, evrimleri kaçırma.', 'Gofret|Yoldaki öğrenciler görüş alanına girersen savaşmak ister. Kaçamazsın ama iyi para verirler.'] };
+  if (hoca && !hoca.beaten) return { m: 'AMF\'deki Web Design hocasını bul', h: [hoca.x, hoca.y], i: ['Köpük|Hoca AMF\'nin içinde: kapıdan gir, sağdaki derslikte. Önce CSS soruları sorar; yanlış bilirsen ipucu verir, dert etme.', 'Köpük|Sonra savaş var. Yaratıkların Sv11-12 olsun. Hoca ekranı bozarsa panik yok, iki tur sonra düzelir.', 'Köpük|Yolda Kafe var: çaycı bedava iyileştirir, kantinden simit ve kart alırsın.'] };
+  if (kaan && !kaan.beaten) return { m: `Efe'yi bul ve yen (${ka + 1}/5)`, h: [kaan.x, kaan.y], i: ['Köpük|Efe her seferinde güçleniyor. Sen de otlarda kapış, evrimleri kaçırma.', 'Köpük|Yoldaki öğrenciler görüş alanına girersen savaşmak ister. Kaçamazsın ama iyi para verirler.'] };
   const hb = NPC('habibe');
-  if (!P.final) return { m: icerde() && P.x >= IC.dk.x0 - 2 ? 'TEAM FF\'nin patronunu bul (en üstte)' : 'DK\'ya gir', h: hb ? [hb.x, hb.y] : yerOf(['DK']), i: ['Gofret|DK haritanın en tepesinde. İçerisi yıkık dökük, ışıklar gidip geliyor. Telefonunun feneri yetecek.', 'Gofret|Takımın Sv22 civarı olsun. Final bu, şaka değil.', 'Gofret|Çaycıya uğramadan girme. Simit de al.'] };
-  return { m: 'Kampüs kurtuldu! Serbest dolaş', h: null, i: ['Gofret|Işıklar geldi. Hâlâ yakalamadığın yaratıklar var ama. Arşive bak!'] };
+  if (!P.final) return { m: icerde() && P.x >= IC.dk.x0 - 2 ? 'TEAM FF\'nin patronunu bul (en üstte)' : 'DK\'ya gir', h: hb ? [hb.x, hb.y] : yerOf(['DK']), i: ['Köpük|DK haritanın en tepesinde. İçerisi yıkık dökük, ışıklar gidip geliyor. Telefonunun feneri yetecek.', 'Köpük|Takımın Sv22 civarı olsun. Final bu, şaka değil.', 'Köpük|Çaycıya uğramadan girme. Simit de al.'] };
+  return { m: 'Kampüs kurtuldu! Serbest dolaş', h: null, i: ['Köpük|Işıklar geldi. Hâlâ yakalamadığın yaratıklar var ama. Arşive bak!'] };
 }
-const GOFRET_LAF = ['Gofret|Simidin var mı? ...Sormadım say.', 'Gofret|On yıldır bu kampüsteyim. Üç rektör, beş kantinci gördüm.', 'Gofret|Scooter\'a binince arkandan koşmak zorunda kalıyorum, bilgin olsun.', 'Gofret|Yemekhane pudingine dokunma. Ben bile yemiyorum.', 'Gofret|Efe aslında iyi çocuk. Bana gizlice sucuk veriyor.', 'Gofret|Kediler bu gece çok sessiz. Bu hiç iyiye işaret değil.',
-  'Gofret|Wi-Fi yine çekmiyor. Yine çorba mı dağıtıyorlar ne? Her çorba günü internet gidiyor, araştırılması lazım.',
-  'Gofret|Servis yine 5 dakika erken kalktı. Dersler hep geç başlar ama servis asla.',
-  'Gofret|Yemekhaneye zam gelmiş, porsiyon küçülmüş. Bilimsel olarak imkânsız ama başardılar.',
-  'Gofret|Asansör yine bozuk. Kardiyo bedava. Harç değil.',
-  'Gofret|Otopark efsanedir. Mezun gibi. Herkes duymuş, kimse görmemiş.',
-  'Gofret|Kantinde tost üç ayda iki kez zamlandı. Tost artık lüks tüketim.',
-  'Gofret|Kayıt haftasında sistem çöktü. Gelenek bozulmasın diye her dönem çöküyor.',
-  'Gofret|Kampüs Şile\'de ama denizi sadece broşürde gördüm.'];
+const GOFRET_LAF = ['Köpük|Simidin var mı? ...Sormadım say.', 'Köpük|On yıldır bu kampüsteyim. Üç rektör, beş kantinci gördüm.', 'Köpük|Scooter\'a binince arkandan koşmak zorunda kalıyorum, bilgin olsun.', 'Köpük|Yemekhane pudingine dokunma. Ben bile yemiyorum.', 'Köpük|Efe aslında iyi çocuk. Bana gizlice sucuk veriyor.', 'Köpük|Kediler bu gece çok sessiz. Bu hiç iyiye işaret değil.',
+  'Köpük|Wi-Fi yine çekmiyor. Yine çorba mı dağıtıyorlar ne? Her çorba günü internet gidiyor, araştırılması lazım.',
+  'Köpük|Servis yine 5 dakika erken kalktı. Dersler hep geç başlar ama servis asla.',
+  'Köpük|Yemekhaneye zam gelmiş, porsiyon küçülmüş. Bilimsel olarak imkânsız ama başardılar.',
+  'Köpük|Asansör yine bozuk. Kardiyo bedava. Harç değil.',
+  'Köpük|Otopark efsanedir. Mezun gibi. Herkes duymuş, kimse görmemiş.',
+  'Köpük|Kantinde tost üç ayda iki kez zamlandı. Tost artık lüks tüketim.',
+  'Köpük|Kayıt haftasında sistem çöktü. Gelenek bozulmasın diye her dönem çöküyor.',
+  'Köpük|Kampüs Şile\'de ama denizi sadece broşürde gördüm.'];
 function gofretKonus() {
   efekt('hav', .5); const G = gorev();
-  say([`Gofret|Hedef: ${G.m}.`, ...G.i, ...(Math.random() < .4 ? [GOFRET_LAF[Math.random() * GOFRET_LAF.length | 0]] : [])]);
+  say([`Köpük|Hedef: ${G.m}.`, ...G.i, ...(Math.random() < .4 ? [GOFRET_LAF[Math.random() * GOFRET_LAF.length | 0]] : [])]);
 }
 function gofretKatil(cb) {
   const A = P.ad, n = NPC('gofret'); efekt('hav');
-  say(['Gofret|Hav!', 'Gofret|...', 'Gofret|Yani... merhaba.', `${A}|...`, `${A}|KÖPEK KONUŞTU.`, 'Bekçi|Gofret?! Sen konuşabiliyor muydun?!',
-    'Gofret|Elektrikler gidince bir şey oldu, ben de anlamadım. Ama bu kampüsü herkesten iyi bilirim. On yıldır burada yatıyorum.',
-    `Gofret|Seninle geliyorum ${A}. Ne yapacağını bilemezsen H'ye bas, söylerim.`, 'Bekçi|...Ben bu gece çayı bırakıyorum. Kesin.',
-    ...(toplam() < 2 ? ['Gofret|İlk iş: şu koyu yeşil uzun otları gördün mü? Yaratıklar orada saklanır.', 'Gofret|Gideceğin yeri sol üstte yazıyorum, sarı ok da yolu gösteriyor. Hadi!'] : ['Gofret|Gideceğin yeri sol üstte yazıyorum, sarı ok da yolu gösteriyor.'])], () => {
+  say(['Köpük|Hav!', 'Köpük|...', 'Köpük|Yani... merhaba.', `${A}|...`, `${A}|KÖPEK KONUŞTU.`, 'Bekçi|Köpük?! Sen konuşabiliyor muydun?!',
+    'Köpük|Elektrikler gidince bir şey oldu, ben de anlamadım. Ama bu kampüsü herkesten iyi bilirim. On yıldır burada yatıyorum.',
+    `Köpük|Seninle geliyorum ${A}. Ne yapacağını bilemezsen H'ye bas, söylerim.`, 'Bekçi|...Ben bu gece çayı bırakıyorum. Kesin.',
+    ...(toplam() < 2 ? ['Köpük|İlk iş: şu koyu yeşil uzun otları gördün mü? Yaratıklar orada saklanır.', 'Köpük|Gideceğin yeri sol üstte yazıyorum, sarı ok da yolu gösteriyor. Hadi!'] : ['Köpük|Gideceğin yeri sol üstte yazıyorum, sarı ok da yolu gösteriyor.'])], () => {
     if (n) n.gone = true; P.gofret = true; takipSnap(); efekt('rozet', .5); cb && cb();
   });
 }
 function hedefOk(x, y, a) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(13, 0); g.lineTo(-8, -11); g.lineTo(-3, 0); g.lineTo(-8, 11); g.closePath(); g.fillStyle = '#ffd98a'; g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.restore(); }
 function drawGorev() {
-  const G = gorev(), s = '▶ ' + G.m + (P.gofret ? '   H: Gofret' : '');
+  const G = gorev(), s = '▶ ' + G.m + (P.gofret ? '   H: Köpük' : '');
   g.font = FONT(13); const w = g.measureText(s).width + 20;
   g.fillStyle = 'rgba(34,24,42,.78)'; g.fillRect(8, 38, w, 22); text(s, 18, 42, '#ffd98a', 13);
   if (!G.h || dlg || ch) return;
@@ -426,7 +427,7 @@ const say_ = (o) => Object.keys(o || {}).length, IST = () => (P.ist ||= {});
 const yendi = (id) => !!NPC(id)?.beaten;
 const BASARIM = [
   ['basla', 'Gece Vardiyası', 'Bekçiden ilk yaratığını al.', () => !!P.starter],
-  ['gofret', 'Köpeğin Dostu', 'Gofret ekibe katılsın.', () => !!P.gofret],
+  ['gofret', 'Köpeğin Dostu', 'Köpük ekibe katılsın.', () => !!P.gofret],
   ['yakala1', 'İlk Kart', 'Bir yaratığı Öğrenci Kartı ile yakala.', () => (IST().yakala || 0) >= 1],
   ['yakala5', 'Koleksiyoncu', '5 farklı tür yakala.', () => say_(P.yak) >= 5],
   ['yakala12', 'Yarı Yol', '12 farklı tür yakala.', () => say_(P.yak) >= 12],
@@ -636,7 +637,7 @@ function ffCagir() {
   P.ff = 1; muzik(null); efekt('durum', 1);
   const c = make('ff', 45); c.name = 'FF';
   sarsinti(1.6, 'ff');
-  say(['...', 'Kampüsteki son ışıklar da söndü.', 'Karanlığın içinden iki kızıl göz açıldı.', 'FF|.........', 'FF|Bu gece... seninleyim.', P.gofret ? 'Gofret|Hav?! HAV HAV! ...Tamam, ben arkada dururum.' : `${P.ad}|...Ne oluyor?`, 'FF takımına katıldı! (Sv45, KARANLIK)'], () => {
+  say(['...', 'Kampüsteki son ışıklar da söndü.', 'Karanlığın içinden iki kızıl göz açıldı.', 'FF|.........', 'FF|Bu gece... seninleyim.', P.gofret ? 'Köpük|Hav?! HAV HAV! ...Tamam, ben arkada dururum.' : `${P.ad}|...Ne oluyor?`, 'FF takımına katıldı! (Sv45, KARANLIK)'], () => {
     if (team.length < 6) team.push(c); else { yurt.push(c); say(['Takımın dolu, FF yurda gitti. (T ile al)']); }
     yakalandi('ff'); takipSnap(); muzik('gece'); kaydet();
   });
@@ -651,8 +652,8 @@ function gecis(cb) { FADE = { t: 0, cb, oldu: false }; efekt('tamam', .4); }
 function iceGir(ic = IC.amf) {
   if (P.moving) return;
   gecis(() => { [P.x, P.y] = ic.giris; P.fx = P.x; P.fy = P.y; P.dir = 'up'; P.scooter = false; takipSnap(); });
-  if (ic === IC.dk) { if (!P.dkGirdi) { P.dkGirdi = 1; setTimeout(() => say([`${P.ad}|Burası... DK mı? Tavan çökmüş, her yer moloz.`, `${P.ad}|Lambalar yanıp sönüyor. Telefonun fenerini açayım.`, ...(P.gofret ? ['Gofret|Tüylerim diken diken. Yukarıdan tebeşir sesi geliyor...'] : [])], null, 'oyuncu'), 400); } return; }
-  if (!P.amfGirdi) { P.amfGirdi = 1; setTimeout(() => say([`${P.ad}|AMF... Lobide kimse yok. Sağdaki derslikten ışık geliyor.`, ...(P.gofret ? ['Gofret|Hocanın kokusu oradan geliyor. Kahve ve tebeşir.'] : [])], null, 'oyuncu'), 400); }
+  if (ic === IC.dk) { if (!P.dkGirdi) { P.dkGirdi = 1; setTimeout(() => say([`${P.ad}|Burası... DK mı? Tavan çökmüş, her yer moloz.`, `${P.ad}|Lambalar yanıp sönüyor. Telefonun fenerini açayım.`, ...(P.gofret ? ['Köpük|Tüylerim diken diken. Yukarıdan tebeşir sesi geliyor...'] : [])], null, 'oyuncu'), 400); } return; }
+  if (!P.amfGirdi) { P.amfGirdi = 1; setTimeout(() => say([`${P.ad}|AMF... Lobide kimse yok. Sağdaki derslikten ışık geliyor.`, ...(P.gofret ? ['Köpük|Hocanın kokusu oradan geliyor. Kahve ve tebeşir.'] : [])], null, 'oyuncu'), 400); }
 }
 function disariCik() {
   const kp = hangiIc() === IC.dk ? DK_KAPI : AMF_KAPI;
@@ -660,7 +661,7 @@ function disariCik() {
 }
 
 // ---------- takipçi yaratık ----------
-const F = { x: 0, y: 0, fx: 0, fy: 0, dir: 'down' }, D = { x: 0, y: 0, fx: 0, fy: 0, yon: -1 }; // D: Gofret, yaratığın arkasından gelir
+const F = { x: 0, y: 0, fx: 0, fy: 0, dir: 'down' }, D = { x: 0, y: 0, fx: 0, fy: 0, yon: -1 }; // D: Köpük, yaratığın arkasından gelir
 const lider = () => team.find((c) => c.hp > 0);
 function takipSnap() { F.x = F.fx = P.x; F.y = F.fy = P.y; F.dir = P.dir; D.x = D.fx = P.x; D.y = D.fy = P.y; }
 function takipAdim(d) { D.fx = D.x; D.fy = D.y; D.x = F.x; D.y = F.y; if (D.x !== D.fx) D.yon = D.x > D.fx ? 1 : -1; F.fx = F.x; F.fy = F.y; F.x = P.x; F.y = P.y; F.dir = d; }
@@ -720,7 +721,7 @@ const UYGULAMA = [
   { id: 'imza', ad: 'İmzalar', renk: '#d9a52b' },
   { id: 'basarim', ad: 'Başarım', renk: '#d9a52b' },
   { id: 'kaydet', ad: 'Kaydet', renk: '#5c6675' },
-  { id: 'gofret', ad: 'Gofret', renk: '#c98a3a' },
+  { id: 'gofret', ad: 'Köpük', renk: '#c98a3a' },
   { id: 'ayar', ad: 'Ayarlar', renk: '#4a5568' },
   { id: 'menu', ad: 'Ana menü', renk: '#a5432f' },
 ];
@@ -945,7 +946,7 @@ function interact(x, y) {
   if (inside(x, y) && deko[idx(x, y)] === 7) return say(['GÜVENLİK kulübesi. Masada termos çay ve bir telsiz var.']);
   if (inside(x, y) && ter[idx(x, y)] === T.SU) {
     if (inv.olta && team.length) return oltaAt(x, y);
-    return say(['Suda bir şeyler kıpırdıyor... Elinde olta olsa tutardın.', ...(P.gofret ? ['Gofret|Çaycı Hüsnü\'nün eski bir oltası vardı. Kafe\'ye git, ona sor!'] : [])]);
+    return say(['Suda bir şeyler kıpırdıyor... Elinde olta olsa tutardın.', ...(P.gofret ? ['Köpük|Çaycı Hüsnü\'nün eski bir oltası vardı. Kafe\'ye git, ona sor!'] : [])]);
   }
 }
 function talk(n) {
@@ -975,7 +976,7 @@ function talk(n) {
       });
     });
   } else if (n.id === 'gofret') {
-    if (!team.length) { efekt('hav', .5); return say(['Gofret|Hav! Hav!', 'Bekçinin köpeği. Kuyruğunu sallayıp kulübeye bakıyor, sanki "önce bekçiyle konuş" der gibi.']); }
+    if (!team.length) { efekt('hav', .5); return say(['Köpük|Hav! Hav!', 'Bekçinin köpeği. Kuyruğunu sallayıp kulübeye bakıyor, sanki "önce bekçiyle konuş" der gibi.']); }
     gofretKatil(kaydet);
   } else if (n.id === 'kantin') {
     muzik('kantin'); S(['Kantinci Nermin|Elektrik gitti ama kantin açık canım, jeneratör var! Ne alırsın?'], () => kantin());
@@ -1161,7 +1162,7 @@ function battle(foes, trainer, opt = {}) {
   if (!trainer && foes[0].sp === 'tabla') msg(`${P.ad}: Ulan hem pahalısın hem kötüsün!`);
   if (!trainer && foes[0].sp === 'wifi' && Math.random() < .5) msg(`${P.ad}: İnternet yine çekmiyor... Yine çorba mı dağıtıyorlar?`);
   msg(`Hadi ${me.name}!`);
-  if (!trainer && !opt.efsane && P.gofret && !P.ogr?.savas) { (P.ogr ||= {}).savas = 1; msg('Gofret: Hav! İlk savaşın! Önce SALDIR ile canını azalt.'); msg('Gofret: Canı kırmızıya düşünce ÇANTA > Öğrenci Kartı at, yakalarsın!'); }
+  if (!trainer && !opt.efsane && P.gofret && !P.ogr?.savas) { (P.ogr ||= {}).savas = 1; msg('Köpük: Hav! İlk savaşın! Önce SALDIR ile canını azalt.'); msg('Köpük: Canı kırmızıya düşünce ÇANTA > Öğrenci Kartı at, yakalarsın!'); }
 }
 const msg = (s) => B.q.push(s);
 const view = () => ({ enemy: B.enemy, me: B.me, eHp: B.enemy.hp, mHp: B.me.hp, eMax: B.enemy.max, mMax: B.me.max, eSt: B.enemy.st, mSt: B.me.st });
@@ -1283,7 +1284,7 @@ function endTurn() {
     msg(`${who(c)} ${DURUM[c.st].tur} hasar aldı!`);
   }
   const e = B.enemy, m = B.me;
-  if (!B.trainer && !B.opt.efsane && P.gofret && e.hp > 0 && e.hp <= e.max * .4 && !P.ogr?.kart && inv.kart > 0) { (P.ogr ||= {}).kart = 1; msg('Gofret: Şimdi! Canı azaldı. ÇANTA > Öğrenci Kartı!'); }
+  if (!B.trainer && !B.opt.efsane && P.gofret && e.hp > 0 && e.hp <= e.max * .4 && !P.ogr?.kart && inv.kart > 0) { (P.ogr ||= {}).kart = 1; msg('Köpük: Şimdi! Canı azaldı. ÇANTA > Öğrenci Kartı!'); }
   if (e.hp <= 0) { ses('bayil'); if (m.sp === 'ff' && m.hp > 0) B.q.push(() => sarsinti(1.4, 'ff')); else if (!B.foes.some((c) => c.hp > 0)) B.q.push(() => sarsinti(.45, 'normal')); msg(`${who(e)} bayıldı!`); B.q.push(() => (B.eGone = true)); if (m.hp > 0) gainXp(m, e); }
   if (m.hp <= 0) msg(`${m.name} bayıldı!`);
   const nextFoe = B.foes.find((c) => c.hp > 0);
@@ -1345,13 +1346,13 @@ function endBattle(res) {
     P.x = P.fx = x; P.y = P.fy = y; P.dir = 'up'; P.moving = false; takipSnap();
     if (opt.npc) opt.npc.fighting = false;
     const kayip = Math.floor(inv.kk / 4); inv.kk -= kayip;
-    return say(['Çaycı Hüsnü|Evlat! Kendine gel, al şu çayı iç...', `Takımın iyileşti. Çay parası olarak ${kayip} KK bıraktın.`, ...(P.gofret ? ['Gofret|Üzülme. Otlarda biraz güçlen, tip avantajına bak, sonra tekrar deneriz.'] : [])], kaydet, 'cayci');
+    return say(['Çaycı Hüsnü|Evlat! Kendine gel, al şu çayı iç...', `Takımın iyileşti. Çay parası olarak ${kayip} KK bıraktın.`, ...(P.gofret ? ['Köpük|Üzülme. Otlarda biraz güçlen, tip avantajına bak, sonra tekrar deneriz.'] : [])], kaydet, 'cayci');
   }
   if (res === 'win') IST().galip = (IST().galip || 0) + 1;
   const sonra = () => { basarimKontrol(); kaydet(); evrimKontrol(); };
   if (res === 'win' && opt.kazan) opt.kazan(sonra);
   else if (res === 'win' && opt.efsane) say(['Mezun bir anda buharlaştı...', 'Belki başka bir gece, aynı duvarın tepesinde yine görünür.'], sonra);
-  else if (res === 'catch' && P.gofret && !P.ogr?.yakala) { (P.ogr ||= {}).yakala = 1; say(['Gofret|İşte bu! İlk yakalaman!', 'Gofret|T ile takımına bakabilirsin. En öndeki savaşa ilk girer.', 'Gofret|Şimdi kavşaktaki Efe\'ye gidebiliriz. Ama önce biraz güçlenmek fena olmaz.'], sonra); }
+  else if (res === 'catch' && P.gofret && !P.ogr?.yakala) { (P.ogr ||= {}).yakala = 1; say(['Köpük|İşte bu! İlk yakalaman!', 'Köpük|T ile takımına bakabilirsin. En öndeki savaşa ilk girer.', 'Köpük|Şimdi kavşaktaki Efe\'ye gidebiliriz. Ama önce biraz güçlenmek fena olmaz.'], sonra); }
   else { if (opt.npc && res === 'run') opt.npc.fighting = false; sonra(); }
 }
 const note = (s) => { B.phase = 'q'; msg(s); };
@@ -1442,7 +1443,25 @@ function drawKopek(x, y, yon, frame) {
   g.save(); if (yon < 0) { g.translate(x + TP, 0); g.scale(-1, 1); x = 0; }
   g.drawImage(sheets.Gofret, frame * 16, 0, 16, 16, x, y - 2, TP, TP); g.restore();
 }
-function drawMon(sp, x, y, size, back) { g.drawImage(MON[sp], back ? 16 : 0, 0, 16, 16, x, y, size, size); }
+function drawMon(sp, x, y, size, back) {
+  if (!SPECIES[sp]?.karart) return g.drawImage(MON[sp], back ? 16 : 0, 0, 16, 16, x, y, size, size);
+  const mx = x + size / 2, my = y + size * .55, r = size * (.95 + Math.sin(TIME * 3) * .08);
+  const gr = g.createRadialGradient(mx, my, size * .1, mx, my, r); gr.addColorStop(0, 'rgba(10,0,16,.85)'); gr.addColorStop(.55, 'rgba(40,0,30,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(mx - r, my - r, r * 2, r * 2);
+  for (let k = 0; k < 7; k++) { const a = TIME * .7 + k * .9, yy = my - ((TIME * 30 + k * 23) % (size * .9)); g.fillStyle = `rgba(${k % 3 ? 20 : 90},0,${k % 3 ? 30 : 20},${.5 - ((TIME * 30 + k * 23) % (size * .9)) / (size * 1.8)})`; g.beginPath(); g.arc(mx + Math.sin(a * 2) * size * .4, yy, size * (.06 + (k % 3) * .02), 0, 7); g.fill(); }
+  g.save(); g.shadowColor = 'rgba(150,0,30,.8)'; g.shadowBlur = 8 + Math.sin(TIME * 5) * 4;
+  g.drawImage(MON[sp], back ? 16 : 0, 0, 16, 16, x + (Math.random() < .03 ? (Math.random() - .5) * 6 : 0), y, size, size); g.restore();
+}
+// dünyada FF yanında yürürken: yere yayılan kara aura, dışa doğru genişleyen karanlık halkalar, yükselen duman
+function karaAura(x, y) {
+  const r = 86 + Math.sin(TIME * 2.4) * 10;
+  let gr = g.createRadialGradient(x, y, 4, x, y, r); gr.addColorStop(0, 'rgba(4,0,8,.82)'); gr.addColorStop(.55, 'rgba(22,0,20,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.beginPath(); g.ellipse(x, y + 8, r * 1.25, r * .8, 0, 0, 7); g.fill();
+  for (let k = 0; k < 3; k++) { const f = ((TIME * .55 + k / 3) % 1), rr = 18 + f * 120; g.strokeStyle = `rgba(16,0,20,${(1 - f) * .6})`; g.lineWidth = 9 * (1 - f) + 1; g.beginPath(); g.ellipse(x, y + 8, rr * 1.2, rr * .7, 0, 0, 7); g.stroke(); }
+}
+function karaDuman(x, y) {
+  for (let k = 0; k < 9; k++) { const f = (TIME * .8 + k / 9) % 1, sx = x + Math.sin(TIME * 2 + k * 1.7) * 14, sy = y - f * 46; g.fillStyle = k % 4 ? `rgba(14,0,20,${(1 - f) * .6})` : `rgba(160,10,30,${(1 - f) * .5})`; g.fillRect(sx - 3 + f * 2, sy, 5 - f * 3, 5 - f * 3); }
+}
 
 // ---------- dünya çizimi ----------
 let cam = [0, 0];
@@ -1461,9 +1480,12 @@ function drawWorld() {
   const L = lider();
   if (L && !gez && !misafirMi() && !(F.x === P.x && F.y === P.y)) {
     const fx = lerp(F.fx, F.x, t) * TP, fy = lerp(F.fy, F.y, t) * TP;
+    if (SPECIES[L.sp]?.karart) ents.push({ y: -1e9, d: () => karaAura(fx - cx + TP / 2, fy - cy + TP / 2) });
     ents.push({ y: fy, d: () => {
       g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(fx - cx + TP / 2, fy - cy + TP - 3, 10, 4, 0, 0, 7); g.fill();
+      if (SPECIES[L.sp]?.karart) { g.save(); g.shadowColor = 'rgba(120,0,30,.7)'; g.shadowBlur = 4 + Math.sin(TIME * 5) * 2; }
       g.drawImage(MON[L.sp], DCOL[F.dir] * 16, (P.moving ? frame : ((TIME * 3) | 0) % 2) * 16, 16, 16, fx - cx, fy - cy - 4 - (P.moving ? 0 : Math.abs(Math.sin(TIME * 3)) * 2), TP, TP);
+      if (SPECIES[L.sp]?.karart) { g.restore(); karaDuman(fx - cx + TP / 2, fy - cy + 6); }
     } });
   }
   if (P.gofret && !gez && !misafirMi() && !(D.x === P.x && D.y === P.y) && !(D.x === F.x && D.y === F.y)) {
@@ -2040,7 +2062,7 @@ const DK_KAPI = kapiOf('DK');
 const dkAcik = () => !!NPC('rakip')?.beaten;
 function dkKapi() {
   if (dkAcik()) return iceGir(IC.dk);
-  say(['DK\'nın kapısı. İçeriden ışıklar yanıp sönüyor...', 'Kapının ardından bir ses: "Final haftası iptal edilemez!"', ...(P.gofret ? ['Gofret|Kapıyı TEAM FF tutuyor. Önce Efe\'yle son kapışmayı bitirelim, sonra birlikte gireriz.'] : [])]);
+  say(['DK\'nın kapısı. İçeriden ışıklar yanıp sönüyor...', 'Kapının ardından bir ses: "Final haftası iptal edilemez!"', ...(P.gofret ? ['Köpük|Kapıyı TEAM FF tutuyor. Önce Efe\'yle son kapışmayı bitirelim, sonra birlikte gireriz.'] : [])]);
 }
 // lambalar titrer, arada bir hepsi birden söner. Oyuncunun telefon feneri her zaman küçük bir alanı aydınlatır.
 const dkC = document.createElement('canvas'); dkC.width = SW; dkC.height = SH; const dkG = dkC.getContext('2d');
@@ -2078,7 +2100,7 @@ function habibeKonus(n) {
   const ilk = !n.gordu; n.gordu = 1;
   S(ilk ? [`${P.ad}|Siz... Habibe Hoca?!`, 'Habibe Hoca|Şaşırdın mı? TEAM FF\'yi ben topladım. Bütünlemeci, Uzatmalı, Dokuzuncu Dönem... Hepsi benim öğrencim.',
     'Habibe Hoca|Elektriği kestik ki kimse kaçamasın. Bu gece kampüsteki herkes FİNAL olacak!', `${P.ad}|Hocam, saat gece ikiyi geçti...`, 'Habibe Hoca|Sınav saati benim için her zaman uygundur.',
-    ...(P.gofret ? ['Gofret|Hav! Bu kadını tanıyorum. Bana bir kere "köpekler derse giremez" dedi. Kişisel bir mesele bu.'] : []),
+    ...(P.gofret ? ['Köpük|Hav! Bu kadını tanıyorum. Bana bir kere "köpekler derse giremez" dedi. Kişisel bir mesele bu.'] : []),
     'Habibe Hoca|Yaratıklarını çıkar. Kitaplar kapalı, telefonlar sessizde. Başla!']
     : ['Habibe Hoca|Yine mi sen? Bütünlemeye mi kaldın? Güzel. Kitaplar kapalı. Başla!'], () => habibeSavas(n));
 }
@@ -2090,7 +2112,7 @@ function habibeSavas(n) {
       n.beaten = true; P.final = 1; efekt('rozet'); sarsinti(1, 'normal');
       say(['Habibe Hoca|...', 'Habibe Hoca|Pekâlâ. Geçtin. Hem de yüksek notla.', 'Habibe Hoca|Şalter arkadaki kitaplığın içinde. Aç bakalım.', '*KLAK!*', 'DK\'nın bütün ışıkları yandı. Bütün kampüsün ışıkları yandı!',
         `${P.ad}|Laptop bende, proje bende, ışıklar geldi. Gidiyorum hocam!`, 'Habibe Hoca|Dur bakalım! Devamsızlık listesinde adın yok. Yarın 08:30, ilk ders.', `${P.ad}|...`,
-        ...(P.gofret ? ['Gofret|Hav! Kazandık! Kampüs kurtuldu! Şimdi... simit var mı?'] : [])], () => { cb(); sonAc(); }, 'habibe');
+        ...(P.gofret ? ['Köpük|Hav! Kazandık! Kampüs kurtuldu! Şimdi... simit var mı?'] : [])], () => { cb(); sonAc(); }, 'habibe');
     },
   }));
 }

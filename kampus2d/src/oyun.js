@@ -515,7 +515,7 @@ function onlineGuncelle(dt) {
     const son = IZ[0];
     if (!son || son[0] !== P.x || son[1] !== P.y) { if (son && Math.abs(son[0] - P.x) + Math.abs(son[1] - P.y) > 2) IZ = []; IZ.unshift([P.x, P.y]); IZ.length = Math.min(IZ.length, 6); }
     const gp = IZ[Math.min(3, IZ.length - 1)];
-    ON.durum = { mode, basladi: true, takim: team.length > 0, ad: P.ad, look: P.look, x: P.x, y: P.y, dir: P.dir, gx: gp[0], gy: gp[1], dlg: dlg ? dlg.lines[dlg.i] : null,
+    ON.durum = { npc: npcs.map((n) => [n.x, n.y, n.dir, n.gone ? 1 : 0]), mode, basladi: true, takim: team.length > 0, ad: P.ad, look: P.look, x: P.x, y: P.y, dir: P.dir, gx: gp[0], gy: gp[1], dlg: dlg ? dlg.lines[dlg.i] : null,
       sv: B && B.ortak ? { e1: ozet(B.enemy), e2: ozet(B.enemy2), me: ozet(B.me), al: ozet(B.ally), msg: typeof B.q[0] === 'string' ? B.q[0] : '', bekle: B.phase === 'bekle', trainer: B.trainer } : null };
     if (ON.karsi?.look) onlineSkin('misafir', ON.karsi.look);
     for (const o of olaylar()) {
@@ -529,6 +529,8 @@ function onlineGuncelle(dt) {
     misafirBaslangic();
     const K = ON.karsi;
     if (K?.look) onlineSkin('host', K.look);
+    // NPC'ler host'un dünyasındaki gibi (Efe'nin aşaması, giden köpek vb.); dizi sırası iki tarafta aynı kod
+    if (K?.npc?.length === npcs.length) K.npc.forEach(([x, y, d, gone], i) => { const n = npcs[i]; if (n === yuru?.n) return; n.x = x; n.y = y; n.dir = d; n.gone = !!gone; });
     for (const o of olaylar()) {
       if (o.t === 'hamle_iste') { const c = team[o.li]; if (c) { if (ch) ch = null; choose(tf("{0} ne yapsın? ({1} ile beraber)", c.name, ON.karsi?.ad || 'host'), o.moves.map((k) => ({ label: MOVES[k].ad, value: k })), (k) => {
         k = k || o.moves[0];
@@ -1861,11 +1863,14 @@ function drawChoice() {
   g.font = FONT(18);
   const n = ch.opts.length, vis = Math.min(n, ch.info ? 8 : 11);
   ch.top = clamp(ch.top ?? 0, ch.sel - vis + 1, ch.sel);
-  const w = Math.max(...ch.opts.map((o) => g.measureText(o.label).width), g.measureText(ch.title).width) + 70, h = 60 + vis * 30;
+  // uzun başlık ekrandan taşmasın: alt satıra kayar, kutu ekran genişliğini geçmez
+  const enFazla = SW - 16, bas = wrap(ch.title, enFazla - 44), by = (bas.length - 1) * 26;
+  g.font = FONT(18);
+  const w = Math.min(enFazla, Math.max(...ch.opts.map((o) => g.measureText(tr(o.label)).width), ...bas.map((l) => g.measureText(l).width)) + 70), h = 60 + by + vis * 30;
   const x = SW - w - 8, y = 8;
-  box(x, y, w, h); text(ch.title, x + 22, y + 18, RED);
-  ch.opts.slice(ch.top, ch.top + vis).forEach((o, j) => { const i = ch.top + j; text((i === ch.sel ? '▶ ' : '   ') + o.label, x + 18, y + 48 + j * 30); });
-  if (ch.top > 0) text('▲', x + w - 26, y + 44, RED, 14);
+  box(x, y, w, h); bas.forEach((l, i) => text(l, x + 22, y + 18 + i * 26, RED));
+  ch.opts.slice(ch.top, ch.top + vis).forEach((o, j) => { const i = ch.top + j; text((i === ch.sel ? '▶ ' : '   ') + o.label, x + 18, y + 48 + by + j * 30); });
+  if (ch.top > 0) text('▲', x + w - 26, y + 44 + by, RED, 14);
   if (ch.top + vis < n) text('▼', x + w - 26, y + h - 30, RED, 14);
   if (ch.info) { const inf = ch.info(ch.opts[ch.sel].value); if (inf) { box(0, SH - 78, SW, 78); text(inf[0], 22, SH - 58, INK, 15); if (inf[1]) text(inf[1], 22, SH - 34, RED, 14); } }
   if (ch.preview) { const k = ch.opts[ch.sel].value; box(8, 80, 200, 200); drawMon(k, 44, 100, 128, false); typeTag(SPECIES[k].tip, 70, 244); }

@@ -967,5 +967,6 @@ export default {
 "Krediler": "Credits",
 "Tamam ✔": "OK ✔",
 "Oklar/WASD yürü · Shift koş · Space konuş/onayla · X geri · T takım · Q telefon · H Köpük · G scooter · N ses · M harita · F2 editör": "Arrows/WASD walk · Shift run · Space talk/confirm · X back · T team · Q phone · H Köpük · G scooter · N sound · M map · F2 editor",
+"Oklar/WASD yürü · Shift koş · Space konuş/onayla · X geri · T takım · Q telefon · H Köpük · G scooter · N ses · M harita": "Arrows/WASD walk · Shift run · Space talk/confirm · X back · T team · Q phone · H Köpük · G scooter · N sound · M map",
 "Dil / Language": "Language / Dil"
 };

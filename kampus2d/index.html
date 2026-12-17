@@ -15,6 +15,9 @@
   #olustur.acik { display: flex; }
   .kutu { background: #f4ecd8; color: #22182a; border: 4px solid #22182a; box-shadow: inset 0 0 0 3px #c9a46a, 0 12px 40px #000; padding: 22px 26px; width: min(720px, 94vw); }
   .kutu h1 { margin: 0 0 4px; font-size: 30px; color: #a5432f; letter-spacing: 1px; }
+  .kutu h1.logo-h { display: flex; align-items: flex-end; gap: 12px; }
+  .kutu h1.logo-h img { height: 70px; }
+  .kutu h1.logo-h span { font-size: 20px; letter-spacing: 4px; color: #22182a; padding-bottom: 8px; }
   .kutu p { margin: 0 0 14px; font-size: 16px; color: #5b4a55; }
   .kutu label { font-size: 16px; display: block; margin: 10px 0 6px; }
   .kutu input { font: inherit; font-size: 20px; padding: 6px 10px; border: 3px solid #22182a; background: #fffaf0; width: 260px; }
@@ -44,7 +47,8 @@
   #menu .sol, #menu-panel { position: relative; z-index: 1; }
   #menu .sol { pointer-events: auto; display: flex; flex-direction: column; gap: 10px; width: 300px; }
   #menu h1 { margin: 0; font-size: 46px; line-height: 1; color: #ffd98a; text-shadow: 4px 4px 0 #a5432f, 8px 8px 0 #22182a; letter-spacing: 2px; }
-  #menu h1 .lo { display: block; margin-top: 8px; font-size: 26px; letter-spacing: 6px; color: #f4ecd8; text-shadow: 3px 3px 0 #22182a; }
+  #menu h1 img { display: block; width: 380px; margin-left: -20px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+  #menu h1 .lo { display: block; width: 340px; text-align: center; margin-top: 4px; font-size: 24px; letter-spacing: 6px; color: #f4ecd8; text-shadow: 3px 3px 0 #22182a; }
   #menu .alt { margin: 6px 0 18px; color: #c8c0e0; font-size: 16px; text-shadow: 2px 2px 0 #000; }
   #menu .sol button { font: inherit; font-size: 21px; text-align: left; padding: 9px 18px; background: #f4ecd8; color: #22182a; border: 3px solid #22182a; box-shadow: 4px 4px 0 #22182a; cursor: pointer; }
   #menu .sol button:hover, #menu .sol button:focus { background: #ffd98a; transform: translateX(6px); outline: none; }
@@ -82,7 +86,7 @@
 <div id="yukle">Kampüs haritası yükleniyor...</div>
 <div id="olustur">
   <div class="kutu">
-    <h1>IŞIKMON: LIGHTS OUT</h1>
+    <h1 class="logo-h"><img src="../assets/2d/logo.webp" alt="IŞIKMON"><span>LIGHTS OUT</span></h1>
     <p>Bir gece kampüsün ışıkları gitti. Karanlıkta yaratıklar ortaya çıktı. Önce kendini yarat:</p>
     <div id="yarat">
       <div id="onizleme">
@@ -100,7 +104,7 @@
 </div>
 <div id="menu">
   <div class="sol">
-    <h1>IŞIKMON<span class="lo">LIGHTS OUT</span></h1>
+    <h1><img src="../assets/2d/logo.webp" alt="IŞIKMON"><span class="lo">LIGHTS OUT</span></h1>
     <div class="alt">Bir gece kampüsün ışıkları gitti...</div>
     <button id="m-devam">Devam et</button>
     <button id="m-yeni">Yeni oyun</button>
@@ -113,7 +117,7 @@
   <div id="menu-panel"></div>
 </div>
 <div id="ayar-ekran"><div class="kutu"><h1 style="margin:0;color:#a5432f;font-size:26px">Ayarlar</h1><div id="ayar-govde"></div><button id="ayar-kapat">Tamam ✔</button></div></div>
-<div id="yardim">Oklar/WASD yürü · Shift koş · Space konuş/onayla · X geri · T takım · Q telefon · H Köpük · G scooter · N ses · M harita · F2 editör</div>
+<div id="yardim">Oklar/WASD yürü · Shift koş · Space konuş/onayla · X geri · T takım · Q telefon · H Köpük · G scooter · N ses · M harita</div>
 <script type="module" src="./src/oyun.js"></script>
 </body>
 </html>

@@ -10,8 +10,20 @@ import { tr, tf, DIL, domCevir } from './dil.js';
 import { ON, lobiKur, lobiKatil, lobiKapat, gonder, olaylar, lobiLink, yerelLink } from './online.js';
 
 const cv = document.getElementById('c'), g = cv.getContext('2d');
+const LOGO = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '../assets/2d/logo.webp'; });
+// logoyu ortalı çizer (piksel değil, yumuşak ölçek); w genişlik, y üst kenar
+function drawLogo(cx, y, w) {
+  if (!LOGO) return text('IŞIKMON', cx, y + w * .12, '#ffd98a', 44, 'center');
+  const h = w * LOGO.height / LOGO.width, s = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(LOGO, cx - w / 2, y, w, h); g.imageSmoothingEnabled = s; return h;
+}
+// harita editörü (F2) yalnızca bu adla girilince açılır (büyük/küçük harf ve Türkçe harf farkı önemsiz)
+const EDITOR_AD = 'HARITACI';
+const sade = (s) => (s || '').toLocaleUpperCase('tr').replace(/[İIı]/g, 'I').replace(/Ş/g, 'S').replace(/Ğ/g, 'G').replace(/Ü/g, 'U').replace(/Ö/g, 'O').replace(/Ç/g, 'C').trim();
+const editorIzin = () => sade(P?.ad) === EDITOR_AD;
 // İngilizce: canvas'a yazılan her metin sözlükten geçer (genişlik ölçümü de)
 if (DIL === 'en') { const ft = g.fillText.bind(g), mt = g.measureText.bind(g); g.fillText = (s, ...r) => ft(tr(String(s)), ...r); g.measureText = (s) => mt(tr(String(s))); }
+const YARDIM = document.getElementById('yardim'), YARDIM_TR = YARDIM.textContent; let yardimIz = false;
 domCevir(document.body); if (DIL === 'en') document.documentElement.lang = 'en';
 const SW = 640, SH = 432, Z = 2, TP = TS * Z; // ekran, büyütme, ekranda karo boyu
 cv.width = SW; cv.height = SH;
@@ -1732,7 +1744,7 @@ addEventListener('mouseup', () => { if (ed && ed.cizgi) { if (ed.cizgi.length) {
 cv.addEventListener('wheel', (e) => { if (!ed) return; e.preventDefault(); ed.sec = (ed.sec + (e.deltaY > 0 ? 1 : -1) + ARAC.length) % ARAC.length; }, { passive: false });
 addEventListener('keydown', (e) => {
   if (document.activeElement?.tagName === 'INPUT') return;
-  if (e.code === 'F2') { e.preventDefault(); if (mode !== 'world' || dlg || ch) return; ed ? edKapat() : edAc(); return; }
+  if (e.code === 'F2') { e.preventDefault(); if (!ed && !editorIzin()) return; if (mode !== 'world' || dlg || ch) return; ed ? edKapat() : edAc(); return; }
   if (!ed) return;
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); edKaydet(); }
   else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); edGeri(); }
@@ -1944,7 +1956,7 @@ function drawIntroUst() {
   } else if (I.faz === 'baslik') {
     g.fillStyle = '#000'; g.fillRect(0, 0, SW, SH);
     const a = Math.min(1, I.t * 1.5, (3.2 - I.t) * 2); g.globalAlpha = Math.max(0, a);
-    text('IŞIKMON', SW / 2, SH / 2 - 62, '#ffd98a', 48, 'center'); text('LIGHTS OUT', SW / 2, SH / 2 - 12, '#f4ecd8', 20, 'center');
+    drawLogo(SW / 2, SH / 2 - 172, 360); text('LIGHTS OUT', SW / 2, SH / 2 - 12, '#f4ecd8', 20, 'center');
     g.fillStyle = '#a5432f'; g.fillRect(SW / 2 - 120, SH / 2 + 16, 240, 3);
     text('Bölüm 1 · Gece Vardiyası', SW / 2, SH / 2 + 30, '#e8e2f8', 18, 'center');
     g.globalAlpha = 1;
@@ -2130,8 +2142,8 @@ function updSon(dt) { SON.t += dt; if (SON.t > 2 && (pressed('a') || pressed('b'
 function drawSon() {
   g.fillStyle = '#07060c'; g.fillRect(0, 0, SW, SH);
   const a = Math.min(1, SON.t / 1.5); g.globalAlpha = a;
-  text('IŞIKMON: LIGHTS OUT', SW / 2, 70, '#ffd98a', 34, 'center');
-  text('Bölüm 1 · Gece Vardiyası · BİTTİ', SW / 2, 116, '#f4ecd8', 18, 'center');
+  drawLogo(SW / 2, 10, 220); text('LIGHTS OUT', SW / 2, 100, '#f4ecd8', 14, 'center');
+  text('Bölüm 1 · Gece Vardiyası · BİTTİ', SW / 2, 124, '#f4ecd8', 18, 'center');
   const sat = [tf("{0} kampüsün ışıklarını geri getirdi.", P.ad), tf("Takım: {0}", team.map((c) => c.name).join(', ')), tf("Yakalanan tür: {0} · Başarım: {1}", Object.keys(P.yak || {}).length, Object.keys(P.basarim || {}).length), '', 'Web Design dönem projesi · Işık Üniversitesi', 'Harita: © OpenStreetMap (ODbL) · Şile Hikâyeleri', 'Grafik ve ses: Ninja Adventure (CC0) · Font: Pixelify Sans (OFL)'];
   sat.forEach((s, i) => { g.globalAlpha = Math.max(0, Math.min(1, (SON.t - 1 - i * .4) / .8)); text(s, SW / 2, 170 + i * 26, i < 3 ? '#cfe6ff' : '#8d84a0', 15, 'center'); });
   g.globalAlpha = SON.t > 4 ? .5 + Math.sin(TIME * 4) * .5 : 0; text('Space: kampüse dön (oyun devam ediyor)', SW / 2, SH - 34, '#ffd98a', 13, 'center');
@@ -2249,6 +2261,7 @@ function ayarAc(geri) {
 // ---------- döngü ----------
 function update(dt) {
   if (ed) { TIME += dt; updEditor(dt); return; }
+  if (editorIzin() !== yardimIz) { yardimIz = !yardimIz; YARDIM.textContent = YARDIM_TR + (yardimIz ? ' · F2 editör' : ''); } // editör ipucu yalnızca izinli adla
   TIME += dt; warnT = Math.max(0, warnT - dt);
   if (TOAST && (TOAST.t -= dt) <= 0) TOAST = null;
   if (mode === 'yukle') return;

@@ -1,4 +1,5 @@
 // Yaratıklar, hareketler, durum etkileri ve savaş hesapları (çizimden bağımsız saf veri + kurallar).
+import { tr, tf, DIL } from './dil.js';
 
 export const TYPE_COL = { 'ATEŞ': '#e8542f', 'SU': '#3d8fd6', 'BİTKİ': '#3f9a43', 'ELEKTRİK': '#c99a00', 'NORMAL': '#8d8a83', 'KARANLIK': '#4a1466' };
 const CHART = { 'SU>ATEŞ': 2, 'ATEŞ>BİTKİ': 2, 'BİTKİ>SU': 2, 'ELEKTRİK>SU': 2, 'ATEŞ>SU': .5, 'BİTKİ>ATEŞ': .5, 'SU>BİTKİ': .5, 'ELEKTRİK>BİTKİ': .5, 'ATEŞ>ATEŞ': .5, 'SU>SU': .5, 'BİTKİ>BİTKİ': .5, 'ELEKTRİK>ELEKTRİK': .5 };
@@ -187,14 +188,14 @@ export const ESYA = {
   olta: { ad: 'Çaycının Oltası', fiyat: 0, olta: true },
 };
 export function esyaDesc(e) {
-  if (e.can) return `+${e.can} can`;
-  if (e.cure) return `${DURUM[e.cure].ad} giderir`;
-  if (e.stg) return 'savaşta hız +2';
-  if (e.yak) return e.yak > 1 ? `yakalama ×${e.yak}` : 'yakalama kartı';
-  if (e.evrim) return 'Wi-Fi Ruhu\'nu evrimleştirir';
-  if (e.arac) return 'hızlı gezme (G ile bin)';
-  if (e.ogret) return `${MOVES[e.ogret].ad} öğretir`;
-  if (e.olta) return 'suya bakıp Space: balık (ve fazlası) tut';
+  if (e.can) return tf("+{0} can", e.can);
+  if (e.cure) return tf("{0} giderir", DURUM[e.cure].ad);
+  if (e.stg) return tr('savaşta hız +2');
+  if (e.yak) return e.yak > 1 ? tf("yakalama ×{0}", e.yak) : tr('yakalama kartı');
+  if (e.evrim) return tr('Wi-Fi Ruhu\'nu evrimleştirir');
+  if (e.arac) return tr('hızlı gezme (G ile bin)');
+  if (e.ogret) return tf("{0} öğretir", MOVES[e.ogret].ad);
+  if (e.olta) return tr('suya bakıp Space: balık (ve fazlası) tut');
   return '';
 }
 
@@ -240,21 +241,22 @@ export function damage(A, D, mv) {
 
 // Türkçe ilgi eki: Mangal'ın, Fener'in, Wi-Fi Ruhu'nun, Havuz Semenderi'nin
 export function ilgi(ad) {
+  if (DIL === 'en') return `${tr(ad)}'s`;
   const v = [...ad.toLocaleLowerCase('tr')].reverse().find((ch) => 'aıoueiöü'.includes(ch)) || 'e';
   const ek = { a: 'ın', ı: 'ın', e: 'in', i: 'in', o: 'un', u: 'un', ö: 'ün', ü: 'ün' }[v];
   return `${ad}'${'aıoueiöü'.includes(ad.at(-1).toLocaleLowerCase('tr')) ? 'n' : ''}${ek}`;
 }
 
 const KAT = { F: 'FİZİKSEL', O: 'ÖZEL', D: 'DURUM' };
-const stg = (o, kim) => Object.entries(o).map(([k, n]) => `${kim} ${STAT_KISA[k]} ${n > 0 ? '+' : ''}${n}`).join(', ');
+const stg = (o, kim) => Object.entries(o).map(([k, n]) => `${tr(kim)} ${tr(STAT_KISA[k])} ${n > 0 ? '+' : ''}${n}`).join(', ');
 export function moveDesc(mv) {
   const p = [];
-  if (mv.st) p.push(mv.k === 'D' ? `${DURUM[mv.st].ad} verir` : `%${Math.round(mv.sp * 100)} ${DURUM[mv.st].ad}`);
+  if (mv.st) p.push(mv.k === 'D' ? tf("{0} verir", DURUM[mv.st].ad) : `%${Math.round(mv.sp * 100)} ${tr(DURUM[mv.st].ad)}`);
   if (mv.o) p.push((mv.op ? `%${Math.round(mv.op * 100)} ` : '') + stg(mv.o, 'rakip'));
   if (mv.ben) p.push(stg(mv.ben, 'kendi'));
-  if (mv.iyi) p.push(`canın %${mv.iyi * 100}'ını doldurur`);
-  if (mv.geri) p.push('geri teper');
-  if (mv.kr) p.push('kritik şansı yüksek');
+  if (mv.iyi) p.push(tf("canın %{0}'ını doldurur", mv.iyi * 100));
+  if (mv.geri) p.push(tr('geri teper'));
+  if (mv.kr) p.push(tr('kritik şansı yüksek'));
   return p.join(' · ');
 }
-export const moveLine = (mv) => `${KAT[mv.k]} · GÜÇ ${mv.g || '—'} · İSABET ${mv.acc || 100}`;
+export const moveLine = (mv) => tf("{0} · GÜÇ {1} · İSABET {2}", KAT[mv.k], mv.g || '—', mv.acc || 100);

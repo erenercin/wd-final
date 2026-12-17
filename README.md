@@ -1,4 +1,4 @@
-# Işık'ta Karanlık
+# IŞIKMON: LIGHTS OUT
 
 Işık Üniversitesi Şile kampüsünde geçen 2D yaratık toplama oyunu. Web Design dönem projesi.
 

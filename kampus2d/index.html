@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Işık'ta Karanlık — Kampüs</title>
+<title>IŞIKMON: LIGHTS OUT</title>
 <style>
   @font-face { font-family: 'Piksel'; src: url('../assets/2d/font/PixelifySans.ttf'); }
   html, body { margin: 0; height: 100%; background: #120e18; overflow: hidden; }
@@ -44,9 +44,11 @@
   #menu .sol, #menu-panel { position: relative; z-index: 1; }
   #menu .sol { pointer-events: auto; display: flex; flex-direction: column; gap: 10px; width: 300px; }
   #menu h1 { margin: 0; font-size: 46px; line-height: 1; color: #ffd98a; text-shadow: 4px 4px 0 #a5432f, 8px 8px 0 #22182a; letter-spacing: 2px; }
+  #menu h1 .lo { display: block; margin-top: 8px; font-size: 26px; letter-spacing: 6px; color: #f4ecd8; text-shadow: 3px 3px 0 #22182a; }
   #menu .alt { margin: 6px 0 18px; color: #c8c0e0; font-size: 16px; text-shadow: 2px 2px 0 #000; }
   #menu .sol button { font: inherit; font-size: 21px; text-align: left; padding: 9px 18px; background: #f4ecd8; color: #22182a; border: 3px solid #22182a; box-shadow: 4px 4px 0 #22182a; cursor: pointer; }
   #menu .sol button:hover, #menu .sol button:focus { background: #ffd98a; transform: translateX(6px); outline: none; }
+  #menu .sol button.dil { margin-top: 6px; padding: 4px 12px; font-size: 14px; align-self: flex-start; }
   #menu #m-devam { background: #3f9a43; color: #fff; }
   #menu #m-online { background: #2b6fa8; color: #fff; }
   #lobi-kutu { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 40; background: #1a1424ee; color: #f4ecd8; border: 3px solid #2b9fd6; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; font-family: Piksel, monospace; min-width: 360px; }
@@ -80,7 +82,7 @@
 <div id="yukle">Kampüs haritası yükleniyor...</div>
 <div id="olustur">
   <div class="kutu">
-    <h1>IŞIK'TA KARANLIK</h1>
+    <h1>IŞIKMON: LIGHTS OUT</h1>
     <p>Bir gece kampüsün ışıkları gitti. Karanlıkta yaratıklar ortaya çıktı. Önce kendini yarat:</p>
     <div id="yarat">
       <div id="onizleme">
@@ -98,7 +100,7 @@
 </div>
 <div id="menu">
   <div class="sol">
-    <h1>IŞIK'TA<br>KARANLIK</h1>
+    <h1>IŞIKMON<span class="lo">LIGHTS OUT</span></h1>
     <div class="alt">Bir gece kampüsün ışıkları gitti...</div>
     <button id="m-devam">Devam et</button>
     <button id="m-yeni">Yeni oyun</button>
@@ -106,6 +108,7 @@
     <button id="m-ayar">Ayarlar</button>
     <button id="m-online">Online 🌐</button>
     <button id="m-kredi">Krediler</button>
+    <button id="m-dil" class="dil"></button>
   </div>
   <div id="menu-panel"></div>
 </div>

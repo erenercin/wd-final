@@ -1,4 +1,4 @@
-// Işık'ta Karanlık — kampüs yaratık macerası (2D). Harita: hocanın gerçek kampüs verisi.
+// IŞIKMON: LIGHTS OUT — kampüs yaratık macerası (2D). Harita: hocanın gerçek kampüs verisi.
 import { W, H, HD, T, D as DK, IC, FISKIYE, renk, ter, solid, deko, disari, gizli, setTile, getTile, DUZEN, duzenSayisi, idx, inside, BINALAR, KAPILAR, kapiAt, BASLA, toTile, nearestFree, NIZAMIYE } from './harita.js';
 import { chunk, CHUNK, TS, img, TALL, yenile, dekoTile } from './cizim.js';
 import { GATE, JUNCTION } from '../../src/world/layout.js';
@@ -6,9 +6,13 @@ import { SPECIES, MOVES, TYPE_COL, DURUM, STAT_AD, make, levelUp, xpNext, newMov
 import { muzik, efekt, sesAcKapa, sesAcik, sesSeviye } from './ses.js';
 import { ARSIV } from './arsiv.js';
 import { SECENEK, VARSAYILAN, karakterCiz, rastgele } from './karakter.js';
+import { tr, tf, DIL, domCevir } from './dil.js';
 import { ON, lobiKur, lobiKatil, lobiKapat, gonder, olaylar, lobiLink, yerelLink } from './online.js';
 
 const cv = document.getElementById('c'), g = cv.getContext('2d');
+// İngilizce: canvas'a yazılan her metin sözlükten geçer (genişlik ölçümü de)
+if (DIL === 'en') { const ft = g.fillText.bind(g), mt = g.measureText.bind(g); g.fillText = (s, ...r) => ft(tr(String(s)), ...r); g.measureText = (s) => mt(tr(String(s))); }
+domCevir(document.body); if (DIL === 'en') document.documentElement.lang = 'en';
 const SW = 640, SH = 432, Z = 2, TP = TS * Z; // ekran, büyütme, ekranda karo boyu
 cv.width = SW; cv.height = SH;
 const INK = '#22182a', PAPER = '#f4ecd8', RED = '#a5432f';
@@ -60,7 +64,7 @@ const pressed = (k) => just.has(k);
 // ---------- diyalog + seçim ----------
 let dlg = null, ch = null;
 const splitLine = (L) => { const i = L.indexOf('|'); return i < 0 ? ['', L] : [L.slice(0, i), L.slice(i + 1)]; };
-function say(lines, cb, face) { dlg = { lines: Array.isArray(lines) ? lines : [lines], i: 0, shown: 0, cb, face }; }
+function say(lines, cb, face) { dlg = { lines: (Array.isArray(lines) ? lines : [lines]).map(tr), i: 0, shown: 0, cb, face }; }
 function updDialog(dt) {
   const txt = splitLine(dlg.lines[dlg.i])[1];
   dlg.shown = Math.min(txt.length, dlg.shown + dt * 60 * HIZ());
@@ -166,7 +170,7 @@ function updYuru(dt) {
 }
 function egitmenKonus(n) {
   if (n.beaten) return say(n.sonra.map((l) => `${n.ad}|${l}`), null, n.skin);
-  if (!yasayan()) { n.fighting = false; return say([`${n.ad}|Yaratıkların bitkin. Önce bir çaycıya uğra, sonra gel.`], null, n.skin); }
+  if (!yasayan()) { n.fighting = false; return say([tf("{0}|Yaratıkların bitkin. Önce bir çaycıya uğra, sonra gel.", n.ad)], null, n.skin); }
   n.fighting = true; muzik('egitmen');
   say(n.once.map((l) => `${n.ad}|${l}`), () => beginTrans(() => battle(n.takim.map(([sp, l]) => make(sp, l)), n.ad, {
     npc: n, kk: n.kk, kazan: (cb) => { n.beaten = true; say(n.sonra.map((l) => `${n.ad}|${l}`), cb, n.skin); },
@@ -177,7 +181,7 @@ function egitmenKonus(n) {
 const evr = (k) => SPECIES[k].evrim?.to || k;
 const KAAN = [
   { yer: () => near(JUNCTION.x, JUNCTION.z), dir: 'left', takim: (k) => { const c = make(k, 4); if (ILK[k]) c.moves = [...ILK[k]]; return [c]; }, kk: 120,
-    once: (k) => ['Efe|Oo, yeni gelen! Ben de bu gece yaratık topluyorum.', `Efe|Bekçi sana ${SPECIES[P.starter]?.ad || 'bir yaratık'} vermiş, değil mi? Ben de kulübeden ${SPECIES[k].ad} aldım. Hehe.`, 'Efe|Daha hareket öğretemedim ama sana yeter de artar. Savaş!'],
+    once: (k) => ['Efe|Oo, yeni gelen! Ben de bu gece yaratık topluyorum.', tf("Efe|Bekçi sana {0} vermiş, değil mi? Ben de kulübeden {1} aldım. Hehe.", SPECIES[P.starter]?.ad || 'bir yaratık', SPECIES[k].ad), 'Efe|Daha hareket öğretemedim ama sana yeter de artar. Savaş!'],
     sonra: ['Efe|Hadi ya! Şansına yendin...', 'Efe|Al şu 3 öğrenci kartını, benim işime yaramıyor zaten.', 'Efe|Kafe\'nin oralarda görüşürüz!'], odul: () => (inv.kart += 3) },
   { yer: () => yerOf(['KAFE', 6, 2]), dir: 'left', takim: (k) => [make('wifi', 9), make(k, 10)], kk: 200,
     once: () => ['Efe|Yine mi sen! Bu sefer hazırlıklıyım. Savaş!'],
@@ -225,10 +229,10 @@ function hocaSoru(i, n) {
     return say(['Emre Hoca|Aferin! Kodun temiz. Bakalım yaratıkların da kodun kadar temiz mi?', 'Emre Hoca|Ders imzası için benimle savaşacaksın. Hazırsan başla!'], () => hocaSavas(n), 'hoca');
   }
   const S = CSS_SORU[i];
-  say([`Emre Hoca|Soru ${i + 1}/3: ${S.kod}`], () => choose(S.soru, S.sec.map((l, j) => ({ label: l, value: j + 1 })), (v) => {
+  say([tf("Emre Hoca|Soru {0}/3: {1}", i + 1, S.kod)], () => choose(S.soru, S.sec.map((l, j) => ({ label: l, value: j + 1 })), (v) => {
     if (!v) return say(['Emre Hoca|Kaçmak yok! Hazır olunca gel.'], null, 'hoca');
     if (v - 1 === S.dogru) { efekt('tamam'); return say(['Emre Hoca|Doğru!'], () => hocaSoru(i + 1, n), 'hoca'); }
-    efekt('iptal'); say([`Emre Hoca|Yanlış. ${S.ipucu}`, 'Emre Hoca|Tekrar bak.'], () => hocaSoru(i, n), 'hoca');
+    efekt('iptal'); say([tf("Emre Hoca|Yanlış. {0}", S.ipucu), 'Emre Hoca|Tekrar bak.'], () => hocaSoru(i, n), 'hoca');
   }, { info: () => [S.kod, ''] }), 'hoca');
 }
 function hocaSavas(n) {
@@ -274,9 +278,9 @@ function cssBoz() {
   const az = B.enemy.hp / B.enemy.max, n = az < .35 ? 3 : az < .7 ? 2 : 1, sec = [];
   while (sec.length < n) { const k = CSS_BOZ[Math.random() * CSS_BOZ.length | 0]; if (!sec.includes(k)) sec.push(k); }
   B.css = 3;
-  msg(n > 1 ? `Hoca panikledi, ${n} satır birden yazıyor...` : 'Hoca klavyeye uzandı...');
+  msg(n > 1 ? tf("Hoca panikledi, {0} satır birden yazıyor...", n) : 'Hoca klavyeye uzandı...');
   B.q.push(() => { cssSifirla(); sec.forEach(([, st]) => cssUygula(st)); efekt('durum'); });
-  for (const [kod] of sec) msg(`Hoca CSS'i bozdu! ${kod}`);
+  for (const [kod] of sec) msg(tf("Hoca CSS'i bozdu! {0}", kod));
 }
 function cssUygula(st) {
   if (st.font) fontOvr = st.font === 'comic' ? '"Comic Sans MS", "Comic Sans", cursive' : 'Papyrus, fantasy';
@@ -302,11 +306,11 @@ function bozMetin(s, col, size) {
 // savaş dışında hareket öğretme (ders notu)
 function ogret(c, k, cb) {
   const mv = MOVES[k];
-  if (c.moves.includes(k)) return say([`${c.name} ${mv.ad} hareketini zaten biliyor.`], cb);
-  if (c.moves.length < 4) { c.moves.push(k); return say([`${c.name} ${mv.ad} öğrendi!`], cb); }
-  say([`${c.name}, ${mv.ad} öğrenmek istiyor ama dört hareketi var.`], () => choose(`${mv.ad} yerine hangisi?`, [...c.moves.map((m) => ({ label: MOVES[m].ad, value: m })), { label: 'Vazgeç', value: '-' }], (v) => {
+  if (c.moves.includes(k)) return say([tf("{0} {1} hareketini zaten biliyor.", c.name, mv.ad)], cb);
+  if (c.moves.length < 4) { c.moves.push(k); return say([tf("{0} {1} öğrendi!", c.name, mv.ad)], cb); }
+  say([tf("{0}, {1} öğrenmek istiyor ama dört hareketi var.", c.name, mv.ad)], () => choose(tf("{0} yerine hangisi?", mv.ad), [...c.moves.map((m) => ({ label: MOVES[m].ad, value: m })), { label: 'Vazgeç', value: '-' }], (v) => {
     if (!v || v === '-') { inv.medya = (inv.medya || 0) + 1; return say(['Not çantana geri kondu.'], cb); }
-    const eski = MOVES[v].ad; c.moves[c.moves.indexOf(v)] = k; say([`1, 2 ve... Hop! ${c.name} ${eski} hareketini unuttu ve ${mv.ad} öğrendi!`], cb);
+    const eski = MOVES[v].ad; c.moves[c.moves.indexOf(v)] = k; say([tf("1, 2 ve... Hop! {0} {1} hareketini unuttu ve {2} öğrendi!", c.name, eski, mv.ad)], cb);
   }, { cancel: false, info: (v) => moveInfo(v === '-' ? k : v) }));
 }
 
@@ -324,16 +328,16 @@ function gorev() {
   const kaan = NPC('rakip'), hoca = NPC('hoca'), bk = NPC('bekci'), gf = NPC('gofret'), ka = kaan?.asama || 0;
   if (!team.length) return { m: 'Nizamiyedeki bekçiyi bul', h: bk && [bk.x, bk.y], i: [] };
   if (!P.gofret) return { m: 'Bekçinin köpeği Köpük\'ün yanına git', h: gf && [gf.x, gf.y], i: [] };
-  if (toplam() < 2) return { m: 'Uzun otlarda bir yaratık yakala', h: enYakinOt(), i: ['Köpük|Koyu yeşil uzun otlara gir ve içinde dolaş. Bir yaratık atlayacak.', 'Köpük|Savaşta önce SALDIR ile canını azalt. Can çubuğu kırmızıya düşünce ÇANTA > Öğrenci Kartı!', `Köpük|Şu an ${inv.kart || 0} kartın var. Biterse Kafe'nin yanındaki kantinde satılıyor.`] };
+  if (toplam() < 2) return { m: 'Uzun otlarda bir yaratık yakala', h: enYakinOt(), i: ['Köpük|Koyu yeşil uzun otlara gir ve içinde dolaş. Bir yaratık atlayacak.', 'Köpük|Savaşta önce SALDIR ile canını azalt. Can çubuğu kırmızıya düşünce ÇANTA > Öğrenci Kartı!', tf("Köpük|Şu an {0} kartın var. Biterse Kafe'nin yanındaki kantinde satılıyor.", inv.kart || 0)] };
   if (ka === 0) {
     const rk = SPECIES[RAKIP[P.starter]], lv = Math.max(...team.map((c) => c.lvl));
     return { m: 'Kavşaktaki Efe\'yi yen', h: [kaan.x, kaan.y], i: [
-      rk ? `Köpük|Efe kulübeden ${rk.ad} almış, tipi ${rk.tip}. Ona karşı ${KARSI[rk.tip] || 'güçlü bir'} yaratık iyi gider.` : 'Köpük|Efe kavşakta bekliyor.',
+      rk ? tf("Köpük|Efe kulübeden {0} almış, tipi {1}. Ona karşı {2} yaratık iyi gider.", rk.ad, rk.tip, KARSI[rk.tip] || 'güçlü bir') : 'Köpük|Efe kavşakta bekliyor.',
       lv < 7 ? 'Köpük|Ama acele etme. Otlarda biraz kapış, Sv7 olunca git.' : 'Köpük|Hazır görünüyorsun. Ok Efe\'yi gösteriyor.',
       'Köpük|T ile takımını aç, kime karşı iyiyse onu "Öne al".', 'Köpük|Bu arada su kenarlarında da yaratık var. Çaycı Hüsnü\'den olta iste!'] };
   }
   if (hoca && !hoca.beaten) return { m: 'AMF\'deki Web Design hocasını bul', h: [hoca.x, hoca.y], i: ['Köpük|Hoca AMF\'nin içinde: kapıdan gir, sağdaki derslikte. Önce CSS soruları sorar; yanlış bilirsen ipucu verir, dert etme.', 'Köpük|Sonra savaş var. Yaratıkların Sv11-12 olsun. Hoca ekranı bozarsa panik yok, iki tur sonra düzelir.', 'Köpük|Yolda Kafe var: çaycı bedava iyileştirir, kantinden simit ve kart alırsın.'] };
-  if (kaan && !kaan.beaten) return { m: `Efe'yi bul ve yen (${ka + 1}/5)`, h: [kaan.x, kaan.y], i: ['Köpük|Efe her seferinde güçleniyor. Sen de otlarda kapış, evrimleri kaçırma.', 'Köpük|Yoldaki öğrenciler görüş alanına girersen savaşmak ister. Kaçamazsın ama iyi para verirler.'] };
+  if (kaan && !kaan.beaten) return { m: tf("Efe'yi bul ve yen ({0}/5)", ka + 1), h: [kaan.x, kaan.y], i: ['Köpük|Efe her seferinde güçleniyor. Sen de otlarda kapış, evrimleri kaçırma.', 'Köpük|Yoldaki öğrenciler görüş alanına girersen savaşmak ister. Kaçamazsın ama iyi para verirler.'] };
   const hb = NPC('habibe');
   if (!P.final) return { m: icerde() && P.x >= IC.dk.x0 - 2 ? 'TEAM FF\'nin patronunu bul (en üstte)' : 'DK\'ya gir', h: hb ? [hb.x, hb.y] : yerOf(['DK']), i: ['Köpük|DK haritanın en tepesinde. İçerisi yıkık dökük, ışıklar gidip geliyor. Telefonunun feneri yetecek.', 'Köpük|Takımın Sv22 civarı olsun. Final bu, şaka değil.', 'Köpük|Çaycıya uğramadan girme. Simit de al.'] };
   return { m: 'Kampüs kurtuldu! Serbest dolaş', h: null, i: ['Köpük|Işıklar geldi. Hâlâ yakalamadığın yaratıklar var ama. Arşive bak!'] };
@@ -349,20 +353,20 @@ const GOFRET_LAF = ['Köpük|Simidin var mı? ...Sormadım say.', 'Köpük|On y�
   'Köpük|Kampüs Şile\'de ama denizi sadece broşürde gördüm.'];
 function gofretKonus() {
   efekt('hav', .5); const G = gorev();
-  say([`Köpük|Hedef: ${G.m}.`, ...G.i, ...(Math.random() < .4 ? [GOFRET_LAF[Math.random() * GOFRET_LAF.length | 0]] : [])]);
+  say([tf("Köpük|Hedef: {0}.", G.m), ...G.i, ...(Math.random() < .4 ? [GOFRET_LAF[Math.random() * GOFRET_LAF.length | 0]] : [])]);
 }
 function gofretKatil(cb) {
   const A = P.ad, n = NPC('gofret'); efekt('hav');
-  say(['Köpük|Hav!', 'Köpük|...', 'Köpük|Yani... merhaba.', `${A}|...`, `${A}|KÖPEK KONUŞTU.`, 'Bekçi|Köpük?! Sen konuşabiliyor muydun?!',
+  say(['Köpük|Hav!', 'Köpük|...', 'Köpük|Yani... merhaba.', `${A}|...`, tf("{0}|KÖPEK KONUŞTU.", A), 'Bekçi|Köpük?! Sen konuşabiliyor muydun?!',
     'Köpük|Elektrikler gidince bir şey oldu, ben de anlamadım. Ama bu kampüsü herkesten iyi bilirim. On yıldır burada yatıyorum.',
-    `Köpük|Seninle geliyorum ${A}. Ne yapacağını bilemezsen H'ye bas, söylerim.`, 'Bekçi|...Ben bu gece çayı bırakıyorum. Kesin.',
+    tf("Köpük|Seninle geliyorum {0}. Ne yapacağını bilemezsen H'ye bas, söylerim.", A), 'Bekçi|...Ben bu gece çayı bırakıyorum. Kesin.',
     ...(toplam() < 2 ? ['Köpük|İlk iş: şu koyu yeşil uzun otları gördün mü? Yaratıklar orada saklanır.', 'Köpük|Gideceğin yeri sol üstte yazıyorum, sarı ok da yolu gösteriyor. Hadi!'] : ['Köpük|Gideceğin yeri sol üstte yazıyorum, sarı ok da yolu gösteriyor.'])], () => {
     if (n) n.gone = true; P.gofret = true; takipSnap(); efekt('rozet', .5); cb && cb();
   });
 }
 function hedefOk(x, y, a) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(13, 0); g.lineTo(-8, -11); g.lineTo(-3, 0); g.lineTo(-8, 11); g.closePath(); g.fillStyle = '#ffd98a'; g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.restore(); }
 function drawGorev() {
-  const G = gorev(), s = '▶ ' + G.m + (P.gofret ? '   H: Köpük' : '');
+  const G = gorev(), s = '▶ ' + tr(G.m) + (P.gofret ? '   H: Köpük' : '');
   g.font = FONT(13); const w = g.measureText(s).width + 20;
   g.fillStyle = 'rgba(34,24,42,.78)'; g.fillRect(8, 38, w, 22); text(s, 18, 42, '#ffd98a', 13);
   if (!G.h || dlg || ch) return;
@@ -388,7 +392,7 @@ function oltaBitir(lines, sonra) { OL = null; mode = 'world'; if (lines) say(lin
 const OLTA_COP = [
   () => { inv.simit = (inv.simit || 0) + 1; return ['Islak bir simit çıktı. ...Yine de simit. (+1 Simit)']; },
   () => { inv.kart = (inv.kart || 0) + 1; return ['Birinin düşürdüğü öğrenci kartı! Fotoğrafı silinmiş ama çalışıyor. (+1 Öğrenci Kartı)']; },
-  () => { const k = 30 + (Math.random() * 50 | 0); inv.kk += k; return [`Bozuk paralarla dolu bir kalemlik! (+${k} KK)`]; },
+  () => { const k = 30 + (Math.random() * 50 | 0); inv.kk += k; return [tf("Bozuk paralarla dolu bir kalemlik! (+{0} KK)", k)]; },
   () => ['Tek bir terlik çıktı. Diğer teki kimdeyse, hâlâ arıyordur.'],
   () => ['Islanmış bir ders notu: "Final konuları: her şey." Geri attın.'],
 ];
@@ -406,7 +410,7 @@ function oltaYakala() {
   IST().olta = (IST().olta || 0) + 1;
   if (r < .25) { IST().cop = (IST().cop || 0) + 1; return oltaBitir(OLTA_COP[Math.random() * OLTA_COP.length | 0](), kaydet); }
   const k = r < .7 ? 'balik' : r < .93 ? 'ahtapot' : 'kappa', lv = k === 'kappa' ? 9 + (Math.random() * 3 | 0) : k === 'ahtapot' ? 5 + (Math.random() * 4 | 0) : 3 + (Math.random() * 5 | 0);
-  OL = null; beginTrans(() => battle([make(k, lv)], null, { giris: `Oltaya ${SPECIES[k].ad} takıldı!`, olta: true }));
+  OL = null; beginTrans(() => battle([make(k, lv)], null, { giris: tf("Oltaya {0} takıldı!", SPECIES[k].ad), olta: true }));
 }
 function drawOlta() {
   const px = P.x * TP - cam[0], py = P.y * TP - cam[1], vur = OL.faz === 'vurdu';
@@ -478,7 +482,7 @@ function drawBasarim(dt) {
 }
 function basarimListe(geri) {
   const acik = say_(P.basarim);
-  choose(`BAŞARIMLAR ${acik}/${BASARIM.length}`, BASARIM.map(([id, ad, acik2]) => ({ label: `${P.basarim?.[id] ? '🏆' : '🔒'} ${id === 'gizli' && !P.basarim?.[id] ? '???' : ad}`, value: id })), () => geri && geri(),
+  choose(tf("BAŞARIMLAR {0}/{1}", acik, BASARIM.length), BASARIM.map(([id, ad, acik2]) => ({ label: `${P.basarim?.[id] ? '🏆' : '🔒'} ${id === 'gizli' && !P.basarim?.[id] ? '???' : ad}`, value: id })), () => geri && geri(),
     { info: (id) => { const b = BASARIM.find((x) => x[0] === id); return [b[2], P.basarim?.[id] ? 'Açıldı: ' + new Date(P.basarim[id]).toLocaleDateString('tr-TR') : 'Henüz kilitli']; } });
 }
 
@@ -502,7 +506,7 @@ function onlineGuncelle(dt) {
       sv: B && B.ortak ? { e1: ozet(B.enemy), e2: ozet(B.enemy2), me: ozet(B.me), al: ozet(B.ally), msg: typeof B.q[0] === 'string' ? B.q[0] : '', bekle: B.phase === 'bekle', trainer: B.trainer } : null };
     if (ON.karsi?.look) onlineSkin('misafir', ON.karsi.look);
     for (const o of olaylar()) {
-      if (o.t === 'merhaba') { toast(`🌐 ${o.ad} lobiye katıldı!`); efekt('rozet', .6); }
+      if (o.t === 'merhaba') { toast(tf("🌐 {0} lobiye katıldı!", o.ad)); efekt('rozet', .6); }
       if (o.t === 'hamle' && B?.ortak && o.tur === B.tur && B.ally?.moves.includes(o.k)) B.allyHamle = o.k;
     }
   } else {
@@ -512,7 +516,7 @@ function onlineGuncelle(dt) {
     const K = ON.karsi;
     if (K?.look) onlineSkin('host', K.look);
     for (const o of olaylar()) {
-      if (o.t === 'hamle_iste') { const c = team[o.li]; if (c) { if (ch) ch = null; choose(`${c.name} ne yapsın? (${ON.karsi?.ad || 'host'} ile beraber)`, o.moves.map((k) => ({ label: MOVES[k].ad, value: k })), (k) => { gonder({ t: 'hamle', k: k || o.moves[0], tur: o.tur }); }, { cancel: false, info: (k) => moveInfo(k) }); } }
+      if (o.t === 'hamle_iste') { const c = team[o.li]; if (c) { if (ch) ch = null; choose(tf("{0} ne yapsın? ({1} ile beraber)", c.name, ON.karsi?.ad || 'host'), o.moves.map((k) => ({ label: MOVES[k].ad, value: k })), (k) => { gonder({ t: 'hamle', k: k || o.moves[0], tur: o.tur }); }, { cancel: false, info: (k) => moveInfo(k) }); } }
       if (o.t === 'savas_bitti') { if (o.c && team[o.li]) Object.assign(team[o.li], o.c); toast(o.sonuc === 'lose' ? 'Kaybettiniz... çaycıya!' : 'Savaş bitti!'); if (o.sonuc === 'lose') team.forEach(iyiles); kaydet(); }
     }
     if (K?.sv && mode === 'world' && !dlg) { mode = 'izle'; muzik('savas'); }
@@ -544,7 +548,7 @@ function onlineCiz(ents, cx, cy, dt) {
 }
 function onlineHUD() {
   if (!ON.rol) return;
-  const t = ON.rol === 'host' ? `🌐 LOBİ ${ON.kod} · ${ON.bagli ? (ON.karsi?.ad || 'arkadaş') + ' bağlı' : 'arkadaş bekleniyor'}` : `🌐 ${ON.kod} · ${ON.bagli ? (ON.karsi?.ad || 'host') + ' önde' : 'bağlantı yok...'}`;
+  const t = ON.rol === 'host' ? tf("🌐 LOBİ {0} · {1}", ON.kod, ON.bagli ? (ON.karsi?.ad || 'arkadaş') + ' bağlı' : 'arkadaş bekleniyor') : `🌐 ${ON.kod} · ${ON.bagli ? (ON.karsi?.ad || 'host') + ' önde' : 'bağlantı yok...'}`;
   g.font = FONT(12); const w = g.measureText(t).width + 16;
   g.fillStyle = 'rgba(18,14,24,.82)'; g.fillRect(SW - w - 8, SH - 30, w, 22); text(t, SW - 16, SH - 27, ON.bagli ? '#9fe0ff' : '#ffb0a0', 12, 'right');
   if (misafirMi() && ON.karsi?.dlg && !dlg && mode === 'world') { const [sp, s] = splitLine(ON.karsi.dlg); msgBox(sp, s, 9999, null); }
@@ -565,15 +569,15 @@ function drawIzle() {
   mb(S.me, 250, 196, 222, (ON.karsi.ad || 'Host') + ': '); mb(S.al, 250, 244, 222, 'Sen: ');
   g.restore();
   if (ch) return;
-  msgBox('', S.bekle ? `${ON.karsi.ad} hamlesini seçti, seni bekliyor...` : S.msg || '...', 9999);
+  msgBox('', S.bekle ? tf("{0} hamlesini seçti, seni bekliyor...", ON.karsi.ad) : S.msg || '...', 9999);
 }
 // misafir yaratığının TP'si (öğrenme sorusu sormadan: 4'ten azsa kendiliğinden öğrenir)
 function allyXp(m, e) {
   const xp = e.lvl * 14 + (B.trainer ? 20 : 0); let l = m.lvl, x = m.xp + xp, from = m.lvl;
-  msg(`${who(m)} ${xp} TP kazandı!`);
+  msg(tf("{0} {1} TP kazandı!", who(m), xp));
   while (x >= xpNext(l)) { x -= xpNext(l); l++; }
   m.xp = x;
-  for (let L = from + 1; L <= l; L++) { levelUp(m, L); snap(); msg(`${who(m)} seviye ${L} oldu!`); for (const k of newMoves(m.sp, L)) if (!m.moves.includes(k) && m.moves.length < 4) { m.moves.push(k); msg(`${who(m)} ${MOVES[k].ad} öğrendi!`); } }
+  for (let L = from + 1; L <= l; L++) { levelUp(m, L); snap(); msg(tf("{0} seviye {1} oldu!", who(m), L)); for (const k of newMoves(m.sp, L)) if (!m.moves.includes(k) && m.moves.length < 4) { m.moves.push(k); msg(tf("{0} {1} öğrendi!", who(m), MOVES[k].ad)); } }
 }
 // iki kişilik tur: dört yaratık hıza göre sırayla. Bizimkiler karşısındakine, rakipler rastgele birimize vurur.
 function ortakTur(act) {
@@ -598,24 +602,24 @@ function ortakTur(act) {
 function ortakEndTurn() {
   for (const c of [B.me, B.ally, B.enemy, B.enemy2]) if (c && c.hp > 0 && (c.st === 'yan' || c.st === 'zeh')) {
     c.hp = Math.max(0, c.hp - Math.max(1, Math.floor(c.max / (c.st === 'yan' ? 16 : 8)))); hit(c); snap();
-    msg(`${who(c)} ${DURUM[c.st].tur} hasar aldı!`);
+    msg(tf("{0} {1} hasar aldı!", who(c), DURUM[c.st].tur));
   }
   const m = B.me, a = B.ally;
   for (const slot of ['enemy', 'enemy2']) {
     const e = B[slot]; if (!e || e.hp > 0 || e.sayildi) continue;
-    e.sayildi = 1; ses('bayil'); msg(`${who(e)} bayıldı!`);
+    e.sayildi = 1; ses('bayil'); msg(tf("{0} bayıldı!", who(e)));
     const ff = [m, a].some((c) => c?.sp === 'ff' && c.hp > 0);
     if (m.hp > 0) gainXp(m, e); if (a?.hp > 0) allyXp(a, e);
     if (ff) B.q.push(() => sarsinti(1.4, 'ff'));
   }
-  if (m.hp <= 0 && !m.sayildi) { m.sayildi = 1; msg(`${m.name} bayıldı!`); }
-  if (a && a.hp <= 0 && !a.sayildi) { a.sayildi = 1; msg(`${who(a)} bayıldı! (${ON.karsi?.ad || 'arkadaşın'} artık izliyor)`); }
+  if (m.hp <= 0 && !m.sayildi) { m.sayildi = 1; msg(tf("{0} bayıldı!", m.name)); }
+  if (a && a.hp <= 0 && !a.sayildi) { a.sayildi = 1; msg(tf("{0} bayıldı! ({1} artık izliyor)", who(a), ON.karsi?.ad || 'arkadaşın')); }
   if (!team.some((c) => c.hp > 0)) { msg('Takımında ayakta kimse kalmadı...'); msg('Gözlerin karardı...'); return B.q.push(() => endBattle('lose')); }
   const kalan = B.foes.filter((c) => c.hp > 0);
   if (!kalan.length) {
     B.q.push(() => sarsinti(.45, 'normal'));
     const kk = B.trainer ? (B.opt.kk ?? 120) : B.foes.reduce((s, e) => s + e.lvl * 8, 0); inv.kk += kk; ses('para');
-    msg(B.trainer ? `${B.trainer} sana ${kk} KK verdi.` : `Yerde ${kk} KK buldunuz!`);
+    msg(B.trainer ? tf("{0} sana {1} KK verdi.", B.trainer, kk) : tf("Yerde {0} KK buldunuz!", kk));
     return B.q.push(() => endBattle('win'));
   }
   // boşalan yerlere sıradaki rakip yaratık
@@ -625,7 +629,7 @@ function ortakEndTurn() {
     if (B.enemy.hp <= 0) { const n = yedek(); if (n) { B.enemy = n; cik.push(n); } else if (B.enemy2?.hp > 0) { B.enemy = B.enemy2; B.enemy2 = null; } }
     if (B.enemy2 && B.enemy2.hp <= 0) { const n = yedek(); B.enemy2 = n || null; if (n) cik.push(n); }
     B.eGone = false;
-    B.q.unshift(mkSnap(), ...cik.map((n) => `${B.trainer || 'Bir'} ${n.name} yaratığını çıkardı!`));
+    B.q.unshift(mkSnap(), ...cik.map((n) => tf("{0} {1} yaratığını çıkardı!", B.trainer || 'Bir', n.name)));
   });
   if (m.hp <= 0) B.q.push(pickFaint);
 }
@@ -637,7 +641,7 @@ function ffCagir() {
   P.ff = 1; muzik(null); efekt('durum', 1);
   const c = make('ff', 45); c.name = 'FF';
   sarsinti(1.6, 'ff');
-  say(['...', 'Kampüsteki son ışıklar da söndü.', 'Karanlığın içinden iki kızıl göz açıldı.', 'FF|.........', 'FF|Bu gece... seninleyim.', P.gofret ? 'Köpük|Hav?! HAV HAV! ...Tamam, ben arkada dururum.' : `${P.ad}|...Ne oluyor?`, 'FF takımına katıldı! (Sv45, KARANLIK)'], () => {
+  say(['...', 'Kampüsteki son ışıklar da söndü.', 'Karanlığın içinden iki kızıl göz açıldı.', 'FF|.........', 'FF|Bu gece... seninleyim.', P.gofret ? 'Köpük|Hav?! HAV HAV! ...Tamam, ben arkada dururum.' : tf("{0}|...Ne oluyor?", P.ad), 'FF takımına katıldı! (Sv45, KARANLIK)'], () => {
     if (team.length < 6) team.push(c); else { yurt.push(c); say(['Takımın dolu, FF yurda gitti. (T ile al)']); }
     yakalandi('ff'); takipSnap(); muzik('gece'); kaydet();
   });
@@ -652,8 +656,8 @@ function gecis(cb) { FADE = { t: 0, cb, oldu: false }; efekt('tamam', .4); }
 function iceGir(ic = IC.amf) {
   if (P.moving) return;
   gecis(() => { [P.x, P.y] = ic.giris; P.fx = P.x; P.fy = P.y; P.dir = 'up'; P.scooter = false; takipSnap(); });
-  if (ic === IC.dk) { if (!P.dkGirdi) { P.dkGirdi = 1; setTimeout(() => say([`${P.ad}|Burası... DK mı? Tavan çökmüş, her yer moloz.`, `${P.ad}|Lambalar yanıp sönüyor. Telefonun fenerini açayım.`, ...(P.gofret ? ['Köpük|Tüylerim diken diken. Yukarıdan tebeşir sesi geliyor...'] : [])], null, 'oyuncu'), 400); } return; }
-  if (!P.amfGirdi) { P.amfGirdi = 1; setTimeout(() => say([`${P.ad}|AMF... Lobide kimse yok. Sağdaki derslikten ışık geliyor.`, ...(P.gofret ? ['Köpük|Hocanın kokusu oradan geliyor. Kahve ve tebeşir.'] : [])], null, 'oyuncu'), 400); }
+  if (ic === IC.dk) { if (!P.dkGirdi) { P.dkGirdi = 1; setTimeout(() => say([tf("{0}|Burası... DK mı? Tavan çökmüş, her yer moloz.", P.ad), tf("{0}|Lambalar yanıp sönüyor. Telefonun fenerini açayım.", P.ad), ...(P.gofret ? ['Köpük|Tüylerim diken diken. Yukarıdan tebeşir sesi geliyor...'] : [])], null, 'oyuncu'), 400); } return; }
+  if (!P.amfGirdi) { P.amfGirdi = 1; setTimeout(() => say([tf("{0}|AMF... Lobide kimse yok. Sağdaki derslikten ışık geliyor.", P.ad), ...(P.gofret ? ['Köpük|Hocanın kokusu oradan geliyor. Kahve ve tebeşir.'] : [])], null, 'oyuncu'), 400); }
 }
 function disariCik() {
   const kp = hangiIc() === IC.dk ? DK_KAPI : AMF_KAPI;
@@ -673,7 +677,7 @@ const KAFE_KAPI = kapiOf('KAFE');
 function tirman(x, y) {
   const c = team.find((t) => TIRMANICI.includes(t.sp) && t.hp > 0);
   if (!c) return say(['İstinat duvarı çok yüksek. Tırmanabilen bir yaratık olsa çıkardım...']);
-  choose(`${c.name} tırmanmana yardım edebilir. Tırmansın mı?`, [{ label: 'Evet', value: 1 }, { label: 'Hayır', value: 0 }], (v) => {
+  choose(tf("{0} tırmanmana yardım edebilir. Tırmansın mı?", c.name), [{ label: 'Evet', value: 1 }, { label: 'Hayır', value: 0 }], (v) => {
     if (!v) return;
     efekt('zipla'); P.scooter = false;
     P.x = x; P.y = y; P.moving = true; P.t = 0; P.hop = 1; P.speed = .5; P.tirmandi = true; IST().tirman = 1; takipSnap(); F.x = F.fx = x; F.y = F.fy = y + 1; D.x = D.fx = x; D.y = D.fy = y + 1;
@@ -744,7 +748,7 @@ function updTelefon(dt) {
   else if (id === 'harita') { mode = 'world'; TEL = null; showMap = true; }
   else if (id === 'imza') TEL.ekran = 'imza';
   else if (id === 'basarim') { mode = 'world'; TEL = null; basarimListe(); }
-  else if (id === 'kaydet') { kaydet(); TEL.not = `Kaydedildi (yuva ${SLOT})`; TEL.nt = 1.5; }
+  else if (id === 'kaydet') { kaydet(); TEL.not = tf("Kaydedildi (yuva {0})", SLOT); TEL.nt = 1.5; }
   else if (id === 'gofret') { telKapat(); if (P.gofret) gofretKonus(); else say([`${P.ad}|${gorev().m}...`], null, 'oyuncu'); }
   else if (id === 'ayar') { mode = 'ayar'; ayarAc(() => (mode = 'telefon')); }
   else if (id === 'menu') { kaydet(); location.reload(); }
@@ -794,17 +798,17 @@ function drawTelefon() {
   if (TEL.ekran === 'imza') {
     text('DERS İMZALARI', sx + sw / 2, sy + 40, '#ffd98a', 16, 'center');
     const n = DERSLER.filter(([k]) => P.imza?.[k]).length;
-    text(`${n} / 6 imza`, sx + sw / 2, sy + 62, '#c8c0e0', 12, 'center');
+    text(tf("{0} / 6 imza", n), sx + sw / 2, sy + 62, '#c8c0e0', 12, 'center');
     DERSLER.forEach(([k, ad, yer], i) => {
       const y = sy + 86 + i * 46, ok = P.imza?.[k];
       rr(sx + 12, y, sw - 24, 38, 10, ok ? 'rgba(80,190,110,.28)' : 'rgba(255,255,255,.08)');
-      text(ad, sx + 24, y + 5, '#fff', 14); text(ok ? 'imzalandı ✓' : k === 'web' ? `${yer} önünde` : 'elektrik bekleniyor', sx + 24, y + 22, ok ? '#9fe0a8' : '#a9a3c0', 11);
+      text(ad, sx + 24, y + 5, '#fff', 14); text(ok ? 'imzalandı ✓' : k === 'web' ? tf("{0} önünde", yer) : 'elektrik bekleniyor', sx + 24, y + 22, ok ? '#9fe0a8' : '#a9a3c0', 11);
       g.fillStyle = ok ? '#4cc26a' : '#555a70'; g.beginPath(); g.arc(sx + sw - 30, y + 19, 8, 0, 7); g.fill();
     });
     text('X: geri', sx + sw / 2, sy + sh - 24, '#a9a3c0', 12, 'center');
   } else {
-    text(`Merhaba, ${P.ad}`, sx + sw / 2, sy + 40, '#fff', 16, 'center');
-    text(`${inv.kk} KK · ${team.length} yaratık · yuva ${SLOT}`, sx + sw / 2, sy + 62, '#ffd98a', 12, 'center');
+    text(tf("Merhaba, {0}", P.ad), sx + sw / 2, sy + 40, '#fff', 16, 'center');
+    text(tf("{0} KK · {1} yaratık · yuva {2}", inv.kk, team.length, SLOT), sx + sw / 2, sy + 62, '#ffd98a', 12, 'center');
     const S = 54;
     UYGULAMA.forEach((u, i) => {
       const cx2 = sx + 24 + (i % 3) * 66, cy2 = sy + 84 + (i / 3 | 0) * 82, sec = i === TEL.sel, zip = sec ? Math.sin(TEL.t * 8) * 2 : 0;
@@ -846,7 +850,7 @@ function drawArsiv() {
   g.fillStyle = '#1d2a3a'; g.fillRect(0, 0, SW, SH);
   g.fillStyle = '#c94f3c'; g.fillRect(0, 0, SW, 40);
   const gor = Object.keys(P.gor || {}).length, yak = Object.keys(P.yak || {}).length;
-  text('KAMPÜS ARŞİVİ', 16, 10, '#fff', 20); text(`Görülen ${gor} · Yakalanan ${yak} / ${ARSIV.length}`, SW - 16, 14, '#ffe2c2', 14, 'right');
+  text('KAMPÜS ARŞİVİ', 16, 10, '#fff', 20); text(tf("Görülen {0} · Yakalanan {1} / {2}", gor, yak, ARSIV.length), SW - 16, 14, '#ffe2c2', 14, 'right');
   const vis = 11; AR.top = clamp(AR.top, AR.sel - vis + 1, AR.sel);
   ARSIV.slice(AR.top, AR.top + vis).forEach((a, j) => {
     const i = AR.top + j, y = 52 + j * 32, sec = i === AR.sel, g1 = P.gor?.[a.sp], y1 = P.yak?.[a.sp];
@@ -862,9 +866,9 @@ function drawArsiv() {
   text(`No. ${String(a.no).padStart(3, '0')}`, 402, 68, '#666', 14); text(s.ad, 402, 88, INK, 20);
   typeTag(s.tip, 402, 118); text(a.nadir, 402, 144, a.nadir === 'Efsanevi' ? '#c99a00' : '#666', 14);
   text(P.yak?.[a.sp] ? 'YAKALANDI' : 'GÖRÜLDÜ', 402, 164, P.yak?.[a.sp] ? '#3f9a43' : '#888', 13);
-  text(`Boy ${a.boy.toFixed(1).replace('.', ',')} m · Ağırlık ${a.kilo.toFixed(1).replace('.', ',')} kg`, 268, 198, INK, 14);
-  text(`Bölge: ${a.yer}`, 268, 218, INK, 14);
-  const ev = s.evrim ? `Evrim: ${SPECIES[s.evrim.to].ad} (${s.evrim.sv ? 'Sv' + s.evrim.sv : ESYA[s.evrim.esya].ad})` : s.onceki ? `Önceki form: ${SPECIES[s.onceki].ad}` : 'Evrim: yok';
+  text(tf("Boy {0} m · Ağırlık {1} kg", a.boy.toFixed(1).replace('.', ','), a.kilo.toFixed(1).replace('.', ',')), 268, 198, INK, 14);
+  text(tf("Bölge: {0}", a.yer), 268, 218, INK, 14);
+  const ev = s.evrim ? tf("Evrim: {0} ({1})", SPECIES[s.evrim.to].ad, s.evrim.sv ? 'Sv' + s.evrim.sv : ESYA[s.evrim.esya].ad) : s.onceki ? tf("Önceki form: {0}", SPECIES[s.onceki].ad) : 'Evrim: yok';
   text(ev, 268, 238, INK, 14);
   wrap(a.metin, SW - 300, 15).slice(0, 5).forEach((l, i) => text(l, 268, 266 + i * 22, '#4a3a44', 15));
   text('↑↓ gez · X çık', SW - 24, SH - 30, '#888', 12, 'right');
@@ -941,7 +945,7 @@ function interact(x, y) {
   if (k && k === AMF_KAPI) return iceGir();
   if (k && k === DK_KAPI) return dkKapi();
   if (k) return say([`${k.b.ad || 'Bina'}`, 'Kapı kilitli. Elektrikler gidince kapılar kilitlenmiş. (yakında)']);
-  if (inside(x, y) && deko[idx(x, y)] === 8) return say([`${P.ad}|Benim siyah Model Y. Kapıya çaktım, laptopu alıp hemen döneceğim...`, `${P.ad}|Hey, kontak açılmıyor? Elektrikle birlikte araba da kilitlendi. Harika.`], null, 'oyuncu');
+  if (inside(x, y) && deko[idx(x, y)] === 8) return say([tf("{0}|Benim siyah Model Y. Kapıya çaktım, laptopu alıp hemen döneceğim...", P.ad), tf("{0}|Hey, kontak açılmıyor? Elektrikle birlikte araba da kilitlendi. Harika.", P.ad)], null, 'oyuncu');
   if (inside(x, y) && deko[idx(x, y)] >= 9) return say(['Trafik dubası. Bekçi abi gece kapıyı kapatmış.']);
   if (inside(x, y) && deko[idx(x, y)] === 7) return say(['GÜVENLİK kulübesi. Masada termos çay ve bir telsiz var.']);
   if (inside(x, y) && ter[idx(x, y)] === T.SU) {
@@ -957,14 +961,14 @@ function talk(n) {
     if (team.length && !P.gofret) return gofretKatil(kaydet);
     if (team.length) return S(['Bekçi|Takımın yorulursa Kafe\'deki çaycıya uğra. Çay her şeye iyi gelir evlat.']);
     const A = P.ad;
-    S(['Bekçi|DUR! Kim var orada?! Yaklaşma, fenerim var!', `${A}|Abi benim, ${A}! Öğrenciyim, sakin!`, `Bekçi|${A}... Hah, sensin. Ödümü kopardın evlat. Bu saatte ne işin var burada?`,
-      `${A}|Laptopum amfide kaldı abi. Web Design projem içinde, teslim yarın sabah!`, 'Bekçi|Amfiye mi gideceksin? Bu gece mi? Evlat, elektrikler gitti. Kampüs... şey... yaratıklarla doldu.',
-      `${A}|Yaratık mı? Abi ne içtin sen?`, 'Bekçi|Çay içtim! Gözümle gördüm diyorum. Hatta kulübeye üç tanesini kapattım, bak.', '*Kulübenin kapısı gıcırdayarak açılıyor...*',
-      `${A}|...`, `${A}|ABİ BUNLAR NE?!`, 'Bekçi|Ben de bilmiyorum. Ama uslu duruyorlar, biri sana eşlik etsin. Yalnız gitme oraya.'], () =>
+    S(['Bekçi|DUR! Kim var orada?! Yaklaşma, fenerim var!', tf("{0}|Abi benim, {1}! Öğrenciyim, sakin!", A, A), tf("Bekçi|{0}... Hah, sensin. Ödümü kopardın evlat. Bu saatte ne işin var burada?", A),
+      tf("{0}|Laptopum amfide kaldı abi. Web Design projem içinde, teslim yarın sabah!", A), 'Bekçi|Amfiye mi gideceksin? Bu gece mi? Evlat, elektrikler gitti. Kampüs... şey... yaratıklarla doldu.',
+      tf("{0}|Yaratık mı? Abi ne içtin sen?", A), 'Bekçi|Çay içtim! Gözümle gördüm diyorum. Hatta kulübeye üç tanesini kapattım, bak.', '*Kulübenin kapısı gıcırdayarak açılıyor...*',
+      `${A}|...`, tf("{0}|ABİ BUNLAR NE?!", A), 'Bekçi|Ben de bilmiyorum. Ama uslu duruyorlar, biri sana eşlik etsin. Yalnız gitme oraya.'], () =>
       choose('Hangisini alıyorsun?', ['mangal', 'semender', 'sarmasik'].map((k) => ({ label: `${SPECIES[k].ad} (${SPECIES[k].tip})`, value: k })), (k) => {
         const c = make(k, 5); team.push(c); yakalandi(k); takipSnap(); P.starter = k; inv.kart = 5; inv.simit = 3;
-        const tepki = { mangal: `${A}|Kafasında ateş yanan bir mangal... Ellerimi mi ısıtayım, kaçayım mı bilemedim.`, semender: `${A}|Pembe bir semender bana sırıtıyor. Sevimli ama biraz ıslak.`, sarmasik: `${A}|Yürüyen bir sarmaşık! Fakülte duvarlarındakilerden mi kaçtı bu?` }[k];
-        S([tepki, `Bekçi|Bak, ${c.name} sana ısındı bile. Artık seninle!`, 'Bekçi|Al, 5 öğrenci kartı ve 3 simit. Gerisini Kafe\'nin yanındaki kantinden alırsın.', 'Bekçi|Kavşakta Efe diye bir velet dolaşıyor, dikkat et!'], () => gofretKatil(kaydet));
+        const tepki = { mangal: tf("{0}|Kafasında ateş yanan bir mangal... Ellerimi mi ısıtayım, kaçayım mı bilemedim.", A), semender: tf("{0}|Pembe bir semender bana sırıtıyor. Sevimli ama biraz ıslak.", A), sarmasik: tf("{0}|Yürüyen bir sarmaşık! Fakülte duvarlarındakilerden mi kaçtı bu?", A) }[k];
+        S([tepki, tf("Bekçi|Bak, {0} sana ısındı bile. Artık seninle!", c.name), 'Bekçi|Al, 5 öğrenci kartı ve 3 simit. Gerisini Kafe\'nin yanındaki kantinden alırsın.', 'Bekçi|Kavşakta Efe diye bir velet dolaşıyor, dikkat et!'], () => gofretKatil(kaydet));
       }, { cancel: false, preview: true }));
   } else if (n.id === 'cayci') {
     S(['Çaycı Hüsnü|Gel evlat, bir çay iç, kendine gel.'], () => {
@@ -999,7 +1003,7 @@ const iyiles = (c) => { c.hp = c.max; c.st = null; };
 const moveInfo = (k) => { const mv = MOVES[k]; if (!mv) return null; const d = moveDesc(mv); return [`${mv.tip} · ${moveLine(mv)}`, d]; };
 function showTeam() {
   const opts = team.map((c) => ({ label: teamLabel(c), value: c }));
-  opts.push({ label: 'Çanta', value: 'canta' }, { label: `Yurt (${yurt.length})`, value: 'yurt' });
+  opts.push({ label: 'Çanta', value: 'canta' }, { label: tf("Yurt ({0})", yurt.length), value: 'yurt' });
   choose(`TAKIM · ${inv.kk} KK`, opts, (c) => {
     if (!c) return;
     if (c === 'yurt') return showYurt();
@@ -1008,10 +1012,10 @@ function showTeam() {
     if (team.length > 1) o.push({ label: 'Yurda gönder', value: 'yurt' });
     choose(c.name, o, (v) => {
       if (!v) return showTeam();
-      if (v === 'one') { team.splice(team.indexOf(c), 1); team.unshift(c); return say([`${c.name} artık önde!`]); }
+      if (v === 'one') { team.splice(team.indexOf(c), 1); team.unshift(c); return say([tf("{0} artık önde!", c.name)]); }
       if (v === 'esya') return esyaMenu(c);
       if (v === 'har') return say(c.moves.map((k) => { const [a, b] = moveInfo(k); return `${MOVES[k].ad}|${a}${b ? '. ' + b : ''}`; }), showTeam);
-      team.splice(team.indexOf(c), 1); yurt.push(c); say([`${c.name} yurda gönderildi. Orada dinleniyor.`]);
+      team.splice(team.indexOf(c), 1); yurt.push(c); say([tf("{0} yurda gönderildi. Orada dinleniyor.", c.name)]);
     });
   });
 }
@@ -1020,7 +1024,7 @@ function showYurt() {
   choose('YURT · takıma al', yurt.map((c) => ({ label: teamLabel(c), value: c })), (c) => {
     if (!c) return showTeam();
     if (team.length >= 6) return say(['Takımın dolu (en fazla 6). Önce birini yurda gönder.']);
-    yurt.splice(yurt.indexOf(c), 1); team.push(c); say([`${c.name} takıma katıldı!`]);
+    yurt.splice(yurt.indexOf(c), 1); team.push(c); say([tf("{0} takıma katıldı!", c.name)]);
   });
 }
 
@@ -1029,10 +1033,10 @@ const cantaListe = () => Object.keys(ESYA).filter((k) => inv[k] > 0);
 // null: kullanılabilir; değilse sebep
 function esyaKontrol(k, c, savas) {
   const e = ESYA[k];
-  if (e.can) return c.hp <= 0 ? `${c.name} baygın, bir şey yiyemez. Çaycıya götür.` : c.hp >= c.max ? `${c.name} zaten tok ve sağlıklı.` : null;
-  if (e.cure) return c.st === e.cure ? null : `${c.name} üzerinde bir etkisi olmaz.`;
+  if (e.can) return c.hp <= 0 ? tf("{0} baygın, bir şey yiyemez. Çaycıya götür.", c.name) : c.hp >= c.max ? tf("{0} zaten tok ve sağlıklı.", c.name) : null;
+  if (e.cure) return c.st === e.cure ? null : tf("{0} üzerinde bir etkisi olmaz.", c.name);
   if (e.stg) return savas ? null : 'Kahveyi savaşta içir, etkisi çabuk geçiyor.';
-  if (e.evrim) return !savas && SPECIES[c.sp].evrim?.esya === k ? null : `${c.name} üzerinde bir etkisi olmaz.`;
+  if (e.evrim) return !savas && SPECIES[c.sp].evrim?.esya === k ? null : tf("{0} üzerinde bir etkisi olmaz.", c.name);
   if (e.ogret) return savas ? 'Ders notu savaşta okunmaz.' : null;
   if (e.arac) return 'Scooter\'a G tuşuyla binilir.';
   if (e.olta) return 'Oltayı suya bakıp Space ile atarsın.';
@@ -1040,13 +1044,13 @@ function esyaKontrol(k, c, savas) {
 }
 function esyaEtki(k, c) {
   const e = ESYA[k]; inv[k]--;
-  if (e.can) { c.hp = Math.min(c.max, c.hp + e.can); return `${c.name} ${e.ad} yedi! (+${e.can} can)`; }
-  c.st = null; return `${c.name} ${e.ad} içti ve kendine geldi!`;
+  if (e.can) { c.hp = Math.min(c.max, c.hp + e.can); return tf("{0} {1} yedi! (+{2} can)", c.name, e.ad, e.can); }
+  c.st = null; return tf("{0} {1} içti ve kendine geldi!", c.name, e.ad);
 }
 function esyaMenu(c) {
   const l = cantaListe().filter((k) => !ESYA[k].yak && !ESYA[k].arac && !ESYA[k].olta);
   if (!l.length) return say(['Kullanılacak eşya yok. Kantine uğra!'], showTeam);
-  choose(`${c.name} için`, l.map((k) => ({ label: `${ESYA[k].ad} x${inv[k]}`, value: k })), (k) => {
+  choose(tf("{0} için", c.name), l.map((k) => ({ label: `${ESYA[k].ad} x${inv[k]}`, value: k })), (k) => {
     if (!k) return showTeam();
     const why = esyaKontrol(k, c, false);
     if (why) return say([why], () => esyaMenu(c));
@@ -1057,7 +1061,7 @@ function esyaMenu(c) {
 }
 const KANTIN = ['simit', 'tost', 'pilav', 'cay', 'ayran', 'nane', 'soda', 'kahve', 'kart', 'akakart', 'yonkart', 'router', 'scooter'];
 function kantin(sel = 0) {
-  choose(`KANTİN · ${inv.kk} KK`, KANTIN.map((k) => ({ label: `${ESYA[k].ad} · ${ESYA[k].fiyat} KK`, value: k })), (k) => {
+  choose(tf("KANTİN · {0} KK", inv.kk), KANTIN.map((k) => ({ label: `${ESYA[k].ad} · ${ESYA[k].fiyat} KK`, value: k })), (k) => {
     if (!k) { muzik('gece'); return say(['Kantinci Nermin|Yine bekleriz canım!'], kaydet, 'kantin'); }
     if (ESYA[k].arac && inv[k]) return say(['Kantinci Nermin|Bir scooter yeter canım, iki ayağın var.'], () => kantin(KANTIN.indexOf(k)), 'kantin');
     const e = ESYA[k], i = KANTIN.indexOf(k);
@@ -1065,7 +1069,7 @@ function kantin(sel = 0) {
     inv.kk -= e.fiyat; inv[k] = (inv[k] || 0) + 1; efekt('para', .4);
     if (e.arac) return say(['Kantinci Nermin|Elektrikli scooter senin! G tuşuyla bin, in.'], () => kantin(i), 'kantin');
     kantin(i);
-  }, { sel, info: (k) => [`${esyaDesc(ESYA[k])}`, `Çantada: ${inv[k] || 0} · Space al, X çık`] });
+  }, { sel, info: (k) => [`${esyaDesc(ESYA[k])}`, tf("Çantada: {0} · Space al, X çık", inv[k] || 0)] });
 }
 
 // ---------- evrim ----------
@@ -1073,14 +1077,14 @@ let EV = null;
 function evrimKontrol() { const c = team.find(canEvolve); if (c) evrimBasla(c, SPECIES[c.sp].evrim.to, evrimKontrol, true); }
 function evrimBasla(c, to, cb, iptal) {
   mode = 'evrim'; EV = { c, from: c.sp, to, t: -1, cb, iptal, bitti: false };
-  say([`Ne? ${c.name} evrimleşiyor!`], () => (EV.t = 0));
+  say([tf("Ne? {0} evrimleşiyor!", c.name)], () => (EV.t = 0));
 }
 function updEvrim(dt) {
   if (dlg) return updDialog(dt);
   if (EV.t < 0 || EV.bitti) return;
   EV.t += dt;
-  if (EV.iptal && pressed('b')) { EV.bitti = true; EV.c.evIptal = EV.c.lvl; return say([`${EV.c.name} evrimleşmedi.`], evrimSon); }
-  if (EV.t >= 4.2) { EV.bitti = true; const old = EV.c.name; evolve(EV.c, EV.to); yakalandi(EV.to); IST().evrim = (IST().evrim || 0) + 1; efekt('evrim'); say([`Tebrikler! ${old}, ${EV.c.name} oldu!`], evrimSon); }
+  if (EV.iptal && pressed('b')) { EV.bitti = true; EV.c.evIptal = EV.c.lvl; return say([tf("{0} evrimleşmedi.", EV.c.name)], evrimSon); }
+  if (EV.t >= 4.2) { EV.bitti = true; const old = EV.c.name; evolve(EV.c, EV.to); yakalandi(EV.to); IST().evrim = (IST().evrim || 0) + 1; efekt('evrim'); say([tf("Tebrikler! {0}, {1} oldu!", old, EV.c.name)], evrimSon); }
 }
 function evrimSon() { const cb = EV.cb; EV = null; mode = 'world'; kaydet(); cb && cb(); }
 const SIL = {};
@@ -1157,11 +1161,11 @@ function battle(foes, trainer, opt = {}) {
     if (foes.length === 1) { const e2 = make(vahsiTur(), Math.max(2, foes[0].lvl - 1 + (Math.random() * 3 | 0))); foes.push(e2); resetStg(e2); goruldu(e2.sp); }
     Object.assign(B, { ortak: true, ally: al, allyLi: ON.karsi.li, enemy2: foes[1] || null, tur: 1, allyHamle: null, istendi: false });
   }
-  msg(opt.giris || (trainer ? `${trainer} ${foes[0].name} yaratığını çıkardı!` : `Yabani ${foes[0].name} çıktı!`));
-  if (B.ortak) { msg(trainer ? `${trainer} ikinci yaratığı da çıkardı: ${B.enemy2.name}!` : `Bir de yabani ${B.enemy2.name} çıktı!`); msg(`${ON.karsi.ad}: Hadi ${B.ally.name}!`); }
-  if (!trainer && foes[0].sp === 'tabla') msg(`${P.ad}: Ulan hem pahalısın hem kötüsün!`);
-  if (!trainer && foes[0].sp === 'wifi' && Math.random() < .5) msg(`${P.ad}: İnternet yine çekmiyor... Yine çorba mı dağıtıyorlar?`);
-  msg(`Hadi ${me.name}!`);
+  msg(opt.giris || (trainer ? tf("{0} {1} yaratığını çıkardı!", trainer, foes[0].name) : tf("Yabani {0} çıktı!", foes[0].name)));
+  if (B.ortak) { msg(trainer ? tf("{0} ikinci yaratığı da çıkardı: {1}!", trainer, B.enemy2.name) : tf("Bir de yabani {0} çıktı!", B.enemy2.name)); msg(tf("{0}: Hadi {1}!", ON.karsi.ad, B.ally.name)); }
+  if (!trainer && foes[0].sp === 'tabla') msg(tf("{0}: Ulan hem pahalısın hem kötüsün!", P.ad));
+  if (!trainer && foes[0].sp === 'wifi' && Math.random() < .5) msg(tf("{0}: İnternet yine çekmiyor... Yine çorba mı dağıtıyorlar?", P.ad));
+  msg(tf("Hadi {0}!", me.name));
   if (!trainer && !opt.efsane && P.gofret && !P.ogr?.savas) { (P.ogr ||= {}).savas = 1; msg('Köpük: Hav! İlk savaşın! Önce SALDIR ile canını azalt.'); msg('Köpük: Canı kırmızıya düşünce ÇANTA > Öğrenci Kartı at, yakalarsın!'); }
 }
 const msg = (s) => B.q.push(s);
@@ -1172,36 +1176,36 @@ function mkSnap() {
 }
 const snap = () => B.q.push(mkSnap());
 const foe = (c) => B.foes.includes(c);
-const who = (c) => (B?.ally === c ? 'Arkadaşının ' : '') + (foe(c) ? (B.trainer ? `${ilgi(B.trainer)} ` : 'Yabani ') : '') + c.name;
+const who = (c) => (B?.ally === c ? tr('Arkadaşının') + ' ' : '') + (foe(c) ? (B.trainer ? ilgi(B.trainer) + ' ' : tr('Yabani') + ' ') : '') + tr(c.name);
 const hit = (c) => B.q.push(() => { efekt('vur'); if (foe(c)) B.flashE = .5; else { B.flashM = .5; B.shake = .3; } });
 const ses = (ad) => B.q.push(() => efekt(ad));
 
 function canAct(A) {
   if (A.st === 'uyu') {
-    if (--A.uyku > 0) { msg(`${who(A)} mışıl mışıl uyuyor...`); return false; }
-    A.st = null; snap(); msg(`${who(A)} uyandı!`);
+    if (--A.uyku > 0) { msg(tf("{0} mışıl mışıl uyuyor...", who(A))); return false; }
+    A.st = null; snap(); msg(tf("{0} uyandı!", who(A)));
   }
-  if (A.st === 'fel' && Math.random() < .25) { msg(`${who(A)} felçli! Kıpırdayamadı.`); return false; }
+  if (A.st === 'fel' && Math.random() < .25) { msg(tf("{0} felçli! Kıpırdayamadı.", who(A))); return false; }
   return true;
 }
 function giveSt(D, s, loud) {
   if (!canStatus(D, s)) {
     if (!loud) return;
-    if (s === 'zeh' && D.sp === 'puding' && !D.st) return msg(`${who(D)} zaten son kullanma tarihini geçmiş. Zehir işlemedi!`);
-    return msg(D.st === s ? `${who(D)} zaten ${DURUM[s].ad}!` : 'Ama işe yaramadı!');
+    if (s === 'zeh' && D.sp === 'puding' && !D.st) return msg(tf("{0} zaten son kullanma tarihini geçmiş. Zehir işlemedi!", who(D)));
+    return msg(D.st === s ? tf("{0} zaten {1}!", who(D), DURUM[s].ad) : 'Ama işe yaramadı!');
   }
   D.st = s; if (s === 'uyu') D.uyku = 2 + (Math.random() * 3 | 0);
-  snap(); ses('durum'); msg(`${who(D)} ${DURUM[s].oldu}`);
+  snap(); ses('durum'); msg(tf('{0} ' + DURUM[s].oldu, who(D)));
 }
 function stage(c, ch) {
   for (const [k, n] of Object.entries(ch)) {
     const old = c.stg[k]; c.stg[k] = clamp(old + n, -6, 6); if (old !== c.stg[k]) ses('buyu');
-    msg(c.stg[k] === old ? `${ilgi(who(c))} ${STAT_AD[k]} daha fazla ${n > 0 ? 'artamaz' : 'düşemez'}!` : `${ilgi(who(c))} ${STAT_AD[k]} ${Math.abs(n) > 1 ? 'çok ' : ''}${n > 0 ? 'arttı' : 'düştü'}!`);
+    msg(tf(c.stg[k] === old ? (n > 0 ? '{0} {1} daha fazla artamaz!' : '{0} {1} daha fazla düşemez!') : Math.abs(n) > 1 ? (n > 0 ? '{0} {1} çok arttı!' : '{0} {1} çok düştü!') : (n > 0 ? '{0} {1} arttı!' : '{0} {1} düştü!'), ilgi(who(c)), STAT_AD[k]));
   }
 }
 function doMove(A, D, k) {
   if (A.hp <= 0 || D.hp <= 0 || !canAct(A)) return;
-  const mv = MOVES[k]; msg(`${who(A)} ${mv.ad} kullandı!`);
+  const mv = MOVES[k]; msg(tf("{0} {1} kullandı!", who(A), mv.ad));
   const selfOnly = mv.k === 'D' && !mv.o && !mv.st;
   if (!selfOnly && Math.random() * 100 >= (mv.acc ?? 100) * accMul(A.stg.acc)) { ses('kacir'); return msg('Ama ıskaladı!'); }
   if (mv.k !== 'D') {
@@ -1209,7 +1213,7 @@ function doMove(A, D, k) {
     D.hp = Math.max(0, D.hp - dmg); hit(D); snap();
     if (crit) { ses('guclu'); msg('Kritik vuruş!'); }
     if (mult > 1) msg('Çok etkili!'); else if (mult < 1) msg('Pek etkili değil...');
-    if (mv.geri) { A.hp = Math.max(0, A.hp - Math.max(1, Math.floor(dmg * mv.geri))); hit(A); snap(); msg(`${who(A)} geri tepmeyle hasar aldı!`); }
+    if (mv.geri) { A.hp = Math.max(0, A.hp - Math.max(1, Math.floor(dmg * mv.geri))); hit(A); snap(); msg(tf("{0} geri tepmeyle hasar aldı!", who(A))); }
     if (D.hp > 0) {
       if (mv.st && Math.random() < mv.sp) giveSt(D, mv.st);
       if (mv.o && Math.random() < (mv.op ?? 1)) { if (mv.not) msg(mv.not); stage(D, mv.o); }
@@ -1220,7 +1224,7 @@ function doMove(A, D, k) {
   if (mv.not) msg(mv.not);
   if (mv.iyi) {
     if (A.hp >= A.max) msg('Ama canı zaten dolu!');
-    else { A.hp = Math.min(A.max, A.hp + Math.floor(A.max * mv.iyi)); snap(); ses('iyiles'); msg(`${who(A)} toparlandı!`); }
+    else { A.hp = Math.min(A.max, A.hp + Math.floor(A.max * mv.iyi)); snap(); ses('iyiles'); msg(tf("{0} toparlandı!", who(A))); }
   }
   if (mv.st) giveSt(D, mv.st, true);
   if (mv.ben) stage(A, mv.ben);
@@ -1246,27 +1250,27 @@ function turn(act) {
   B.phase = 'q';
   const e = B.enemy;
   if (act.t === 'run') {
-    if (B.trainer) return msg(`${B.trainer} kaçmana izin vermiyor!`);
+    if (B.trainer) return msg(tf("{0} kaçmana izin vermiyor!", B.trainer));
     msg('Sessizce sıvıştın!'); return B.q.push(() => endBattle('run'));
   }
-  if (act.t === 'switch') { resetStg(B.me); msg(`${B.me.name}, geri gel!`); B.me = act.c; snap(); msg(`Hadi ${act.c.name}!`); }
+  if (act.t === 'switch') { resetStg(B.me); msg(tf("{0}, geri gel!", B.me.name)); B.me = act.c; snap(); msg(tf("Hadi {0}!", act.c.name)); }
   if (act.t === 'item') {
     const m = B.me, E = ESYA[act.k], why = esyaKontrol(act.k, m, true);
     if (why) return msg(why);
-    if (E.stg) { inv[act.k]--; msg(`${m.name} ${E.ad} içti!`); stage(m, E.stg); }
+    if (E.stg) { inv[act.k]--; msg(tf("{0} {1} içti!", m.name, E.ad)); stage(m, E.stg); }
     else { const t = esyaEtki(act.k, m); snap(); msg(t); }
   }
   if (act.t === 'kart') {
     if (B.trainer) return msg('Başkasının yaratığına kart atılmaz, ayıp!');
     const E = ESYA[act.k];
-    if (!(inv[act.k] > 0)) return msg(`${E.ad} kalmadı!`);
+    if (!(inv[act.k] > 0)) return msg(tf("{0} kalmadı!", E.ad));
     inv[act.k]--;
     const bonus = (e.st === 'uyu' ? 2 : e.st ? 1.5 : 1) * E.yak * (B.opt.efsane ? .3 : 1);
     const ok = Math.random() < Math.min(.95, (0.25 + 0.7 * (1 - e.hp / e.max)) * bonus), shakes = ok ? 3 : (Math.random() * 3 | 0);
-    msg(`Fırlattın: ${E.ad}! (kalan: ${inv[act.k]})`); ses('firlat'); B.q.push(() => (B.ball = 1));
+    msg(tf("Fırlattın: {0}! (kalan: {1})", E.ad, inv[act.k])); ses('firlat'); B.q.push(() => (B.ball = 1));
     for (let i = 0; i < shakes; i++) { ses('sallan'); msg('... sallanıyor ...'); }
-    if (ok) { ses('yakala'); msg(`Yakalandı! ${e.name} artık senin!`); return B.q.push(() => katil(e)); }
-    B.q.push(() => (B.ball = 0)); msg(`Hay aksi! ${e.name} karttan kurtuldu!`);
+    if (ok) { ses('yakala'); msg(tf("Yakalandı! {0} artık senin!", e.name)); return B.q.push(() => katil(e)); }
+    B.q.push(() => (B.ball = 0)); msg(tf("Hay aksi! {0} karttan kurtuldu!", e.name));
   }
   if (B.ortak) return ortakTur(act);
   const ek = aiMove(e, B.me);
@@ -1281,35 +1285,35 @@ function turn(act) {
 function endTurn() {
   for (const c of [B.me, B.enemy]) if (c.hp > 0 && (c.st === 'yan' || c.st === 'zeh')) {
     c.hp = Math.max(0, c.hp - Math.max(1, Math.floor(c.max / (c.st === 'yan' ? 16 : 8)))); hit(c); snap();
-    msg(`${who(c)} ${DURUM[c.st].tur} hasar aldı!`);
+    msg(tf("{0} {1} hasar aldı!", who(c), DURUM[c.st].tur));
   }
   const e = B.enemy, m = B.me;
   if (!B.trainer && !B.opt.efsane && P.gofret && e.hp > 0 && e.hp <= e.max * .4 && !P.ogr?.kart && inv.kart > 0) { (P.ogr ||= {}).kart = 1; msg('Köpük: Şimdi! Canı azaldı. ÇANTA > Öğrenci Kartı!'); }
-  if (e.hp <= 0) { ses('bayil'); if (m.sp === 'ff' && m.hp > 0) B.q.push(() => sarsinti(1.4, 'ff')); else if (!B.foes.some((c) => c.hp > 0)) B.q.push(() => sarsinti(.45, 'normal')); msg(`${who(e)} bayıldı!`); B.q.push(() => (B.eGone = true)); if (m.hp > 0) gainXp(m, e); }
-  if (m.hp <= 0) msg(`${m.name} bayıldı!`);
+  if (e.hp <= 0) { ses('bayil'); if (m.sp === 'ff' && m.hp > 0) B.q.push(() => sarsinti(1.4, 'ff')); else if (!B.foes.some((c) => c.hp > 0)) B.q.push(() => sarsinti(.45, 'normal')); msg(tf("{0} bayıldı!", who(e))); B.q.push(() => (B.eGone = true)); if (m.hp > 0) gainXp(m, e); }
+  if (m.hp <= 0) msg(tf("{0} bayıldı!", m.name));
   const nextFoe = B.foes.find((c) => c.hp > 0);
   if (!team.some((c) => c.hp > 0)) { msg('Takımında ayakta kimse kalmadı...'); msg('Gözlerin karardı...'); return B.q.push(() => endBattle('lose')); }
   if (!nextFoe) {
     const kk = B.trainer ? (B.opt.kk ?? 120) : e.lvl * 8; inv.kk += kk; ses('para');
-    msg(B.trainer ? `${B.trainer} sana ${kk} KK verdi.` : `Yerde ${kk} KK buldun!`);
+    msg(B.trainer ? tf("{0} sana {1} KK verdi.", B.trainer, kk) : tf("Yerde {0} KK buldun!", kk));
     return B.q.push(() => endBattle('win'));
   }
-  if (e.hp <= 0) B.q.push(() => { B.enemy = nextFoe; B.q.unshift(mkSnap(), `${B.trainer} ${nextFoe.name} yaratığını çıkardı!`); });
+  if (e.hp <= 0) B.q.push(() => { B.enemy = nextFoe; B.q.unshift(mkSnap(), tf("{0} {1} yaratığını çıkardı!", B.trainer, nextFoe.name)); });
   if (m.hp <= 0) B.q.push(pickFaint);
 }
 function pickFaint() {
-  const alive = team.filter((c) => c.hp > 0), go = (c) => { B.me = c; B.q.unshift(mkSnap(), `Hadi ${c.name}!`); };
+  const alive = team.filter((c) => c.hp > 0), go = (c) => { B.me = c; B.q.unshift(mkSnap(), tf("Hadi {0}!", c.name)); };
   if (alive.length === 1) return go(alive[0]);
   choose('Kimi gönderiyorsun?', alive.map((c) => ({ label: teamLabel(c), value: c })), go, { cancel: false });
 }
 function gainXp(m, e) {
   const xp = e.lvl * 14 + (B.trainer ? 20 : 0), from = m.lvl;
-  msg(`${m.name} ${xp} TP kazandı!`);
+  msg(tf("{0} {1} TP kazandı!", m.name, xp));
   let l = m.lvl, x = m.xp + xp;
   while (x >= xpNext(l)) { x -= xpNext(l); l++; }
   m.xp = x;
   for (let L = from + 1; L <= l; L++) {
-    levelUp(m, L); snap(); ses('seviye'); msg(`${m.name} seviye ${L} oldu!`);
+    levelUp(m, L); snap(); ses('seviye'); msg(tf("{0} seviye {1} oldu!", m.name, L));
     for (const k of newMoves(m.sp, L)) learn(m, k);
   }
 }
@@ -1317,23 +1321,23 @@ function gainXp(m, e) {
 function learn(c, k) {
   if (c.moves.includes(k)) return;
   const mv = MOVES[k];
-  if (c.moves.length < 4) { c.moves.push(k); return msg(`${c.name} ${mv.ad} öğrendi!`); }
-  msg(`${c.name}, ${mv.ad} öğrenmek istiyor!`); msg('Ama zaten dört hareket biliyor. Birini unutsun mu?');
-  B.q.push(() => choose(`${mv.ad} yerine hangisi?`, [...c.moves.map((m) => ({ label: MOVES[m].ad, value: m })), { label: `${mv.ad} öğrenmesin`, value: '-' }], (v) => {
-    if (v === '-') return B.q.unshift(`${c.name} ${mv.ad} öğrenmedi.`);
+  if (c.moves.length < 4) { c.moves.push(k); return msg(tf("{0} {1} öğrendi!", c.name, mv.ad)); }
+  msg(tf("{0}, {1} öğrenmek istiyor!", c.name, mv.ad)); msg('Ama zaten dört hareket biliyor. Birini unutsun mu?');
+  B.q.push(() => choose(tf("{0} yerine hangisi?", mv.ad), [...c.moves.map((m) => ({ label: MOVES[m].ad, value: m })), { label: tf("{0} öğrenmesin", mv.ad), value: '-' }], (v) => {
+    if (v === '-') return B.q.unshift(tf("{0} {1} öğrenmedi.", c.name, mv.ad));
     c.moves[c.moves.indexOf(v)] = k;
-    B.q.unshift('1, 2 ve... Hop!', `${c.name} ${MOVES[v].ad} hareketini unuttu...`, `...ve ${mv.ad} öğrendi!`);
+    B.q.unshift('1, 2 ve... Hop!', tf("{0} {1} hareketini unuttu...", c.name, MOVES[v].ad), tf("...ve {0} öğrendi!", mv.ad));
   }, { cancel: false, info: (v) => moveInfo(v === '-' ? k : v) }));
 }
 // yakalanan yaratık: takım doluysa biri yurda gider
 function katil(e) {
   resetStg(e); yakalandi(e.sp); if (B.opt.efsane) P.mezun = true;
   IST().yakala = (IST().yakala || 0) + 1; if (B.opt.olta) IST().oltaYak = (IST().oltaYak || 0) + 1;
-  if (team.length < 6) { team.push(e); return B.q.unshift(`${e.name} takımına katıldı!`, () => endBattle('catch')); }
+  if (team.length < 6) { team.push(e); return B.q.unshift(tf("{0} takımına katıldı!", e.name), () => endBattle('catch')); }
   B.q.unshift('Takımın dolu (en fazla 6). Biri yurda gidecek.', () => choose('Kim yurda gitsin?', [...team, e].map((c) => ({ label: teamLabel(c) + (c === e ? ' (yeni)' : ''), value: c })), (c) => {
     if (c !== e) { team.splice(team.indexOf(c), 1); team.push(e); }
     yurt.push(c);
-    B.q.unshift(`${c.name} yurda gönderildi. Takım menüsünden (T) geri alabilirsin.`, () => endBattle('catch'));
+    B.q.unshift(tf("{0} yurda gönderildi. Takım menüsünden (T) geri alabilirsin.", c.name), () => endBattle('catch'));
   }, { cancel: false }));
 }
 function endBattle(res) {
@@ -1346,7 +1350,7 @@ function endBattle(res) {
     P.x = P.fx = x; P.y = P.fy = y; P.dir = 'up'; P.moving = false; takipSnap();
     if (opt.npc) opt.npc.fighting = false;
     const kayip = Math.floor(inv.kk / 4); inv.kk -= kayip;
-    return say(['Çaycı Hüsnü|Evlat! Kendine gel, al şu çayı iç...', `Takımın iyileşti. Çay parası olarak ${kayip} KK bıraktın.`, ...(P.gofret ? ['Köpük|Üzülme. Otlarda biraz güçlen, tip avantajına bak, sonra tekrar deneriz.'] : [])], kaydet, 'cayci');
+    return say(['Çaycı Hüsnü|Evlat! Kendine gel, al şu çayı iç...', tf("Takımın iyileşti. Çay parası olarak {0} KK bıraktın.", kayip), ...(P.gofret ? ['Köpük|Üzülme. Otlarda biraz güçlen, tip avantajına bak, sonra tekrar deneriz.'] : [])], kaydet, 'cayci');
   }
   if (res === 'win') IST().galip = (IST().galip || 0) + 1;
   const sonra = () => { basarimKontrol(); kaydet(); evrimKontrol(); };
@@ -1360,8 +1364,8 @@ const BMENU = [
   () => { B.phase = 'moves'; B.sel = 0; },
   () => choose('TAKIM', team.map((c) => ({ label: teamLabel(c), value: c })), (c) => {
     if (!c) return;
-    if (c === B.me) return note(`${c.name} zaten savaşıyor!`);
-    if (c.hp <= 0) return note(`${c.name} baygın, savaşamaz.`);
+    if (c === B.me) return note(tf("{0} zaten savaşıyor!", c.name));
+    if (c.hp <= 0) return note(tf("{0} baygın, savaşamaz.", c.name));
     turn({ t: 'switch', c });
   }),
   () => {
@@ -1379,6 +1383,7 @@ function updBattle(dt) {
   while (B && B.q.length && typeof B.q[0] === 'function') { B.q.shift()(); if (ch) return; }
   if (!B) return;
   if (B.q.length) {
+    if (typeof B.q[0] === 'string') B.q[0] = tr(B.q[0]);
     const t = B.q[0]; B.shown = Math.min(t.length, B.shown + dt * 60 * HIZ());
     if (pressed('a') || pressed('b')) { if (B.shown < t.length) B.shown = t.length; else { B.q.shift(); B.shown = 0; } }
     return;
@@ -1410,10 +1415,11 @@ function box(x, y, w, h) {
   g.strokeStyle = '#c9a46a'; g.lineWidth = 2; g.strokeRect(x + 7, y + 7, w - 14, h - 14);
 }
 function text(s, x, y, col = INK, size = 18, align = 'left') {
+  s = tr(s);
   if (BOZ.renk || BOZ.harf || BOZ.boyut) [s, col, size] = bozMetin(s, col, size);
   g.letterSpacing = BOZ.aralik ? '5px' : '0px';
   g.font = FONT(size); g.fillStyle = col; g.textBaseline = 'top'; g.textAlign = align; g.fillText(s, x, y); g.textAlign = 'left'; }
-function wrap(s, w, size = 18) { g.font = FONT(size); const out = []; let line = ''; for (const word of s.split(' ')) { const t = line ? line + ' ' + word : word; if (g.measureText(t).width > w && line) { out.push(line); line = word; } else line = t; } out.push(line); return out; }
+function wrap(s, w, size = 18) { s = tr(s); g.font = FONT(size); const out = []; let line = ''; for (const word of s.split(' ')) { const t = line ? line + ' ' + word : word; if (g.measureText(t).width > w && line) { out.push(line); line = word; } else line = t; } out.push(line); return out; }
 function reveal(s, shown, x, y, w) { let left = Math.floor(shown); wrap(s, w).slice(0, 3).forEach((l, i) => { if (left <= 0) return; text(l.slice(0, left), x, y + i * 26); left -= l.length + 1; }); }
 function msgBox(speaker, s, shown, face) {
   const y0 = SH - 118; box(0, y0, SW, 118);
@@ -1619,7 +1625,7 @@ function whereAmI() {
   let best = null, bd = 30, [qx, qy] = gez ? [(gez.x + SW / 2) / TP, (gez.y + SH / 2) / TP] : [P.x, P.y];
   if (qy >= HD) return qx >= IC.dk.x0 - 2 ? (P.final ? '📍 DK' : '📍 DK (karanlık)') : qx < IC.amf.x0 + 18 ? '📍 AMF lobi' : '📍 AMF derslik';
   for (const b of BINALAR) { if (!b.etiket) continue; const [tx, ty] = toTile(b.cx, b.cz), d = Math.hypot(tx - qx, ty - qy); if (d < bd) { bd = d; best = b.etiket; } }
-  return best ? `📍 ${best} civarı` : '📍 Kampüs';
+  return best ? tf("📍 {0} civarı", best) : '📍 Kampüs';
 }
 // büyük harita (M)
 const MAPCOL = { [T.CIM]: '#7aa84a', [T.UZUN]: '#4e8a3a', [T.ASFALT]: '#6c6a72', [T.KALDIRIM]: '#cfc6b2', [T.TOPRAK]: '#b98a5a', [T.MERDIVEN]: '#e0d6c0', [T.MEYDAN]: '#b5583b', [T.OTOPARK]: '#5d5b63', [T.SAHA]: '#3f9a43', [T.SU]: '#58b8e0', [T.BINA]: '#efe6d3', [T.DUVAR]: '#7d7468', [T.ORMAN]: '#2f5a2c', [T.CIT]: '#e8e4da', [T.SARMASIK]: '#9fd27a', [T.BARIYER]: '#e33', [T.ISTINAT]: '#8a8072', [T.MERMER]: '#e9e6df', [T.PARKE]: '#a8743f', [T.HALI]: '#a3262e', [T.SERAMIK]: '#8a93a8', [T.BETON]: '#9a9894', [T.ICDUVAR]: '#e6dcc6', [T.CAM]: '#8fc7e8', [T.TUGLA]: '#a5432f', [T.KARANLIK]: '#0b0910' };
@@ -1687,7 +1693,7 @@ async function edKaydet() {
   edMesaj('Kaydediliyor...');
   try {
     const r = await fetch('data/duzenleme.json', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(DUZEN) });
-    edMesaj(r.ok ? `Kaydedildi ✓ (${duzenSayisi()} karo)` : 'Kaydedilemedi: sunucu ' + r.status + ' (tools/serve.py ile aç)');
+    edMesaj(r.ok ? tf("Kaydedildi ✓ ({0} karo)", duzenSayisi()) : 'Kaydedilemedi: sunucu ' + r.status + ' (tools/serve.py ile aç)');
   } catch { edMesaj('Kaydedilemedi: sunucuya ulaşılamadı'); }
 }
 const PAL_Y = SH - 92, PAL_W = 26;
@@ -1761,7 +1767,7 @@ function drawEditor() {
   }
   // üst bilgi
   g.fillStyle = 'rgba(34,24,42,.85)'; g.fillRect(0, 0, SW, 24);
-  text(`EDİTÖR · fırça ${ed.boy} · sol tık boya · sağ tık seç · tekerlek araç · 1/2/3 boy · C renk · Ctrl+Z · Ctrl+S · F2 çık${gez.y + SH > HD * TP ? ' · İÇ MEKANLAR' : ''}`, 8, 5, '#ffd98a', 11);
+  text(tf("EDİTÖR · fırça {0} · sol tık boya · sağ tık seç · tekerlek araç · 1/2/3 boy · C renk · Ctrl+Z · Ctrl+S · F2 çık{1}", ed.boy, gez.y + SH > HD * TP ? ' · İÇ MEKANLAR' : ''), 8, 5, '#ffd98a', 11);
   g.fillStyle = '#5a8f3a'; g.fillRect(SW - 70, 2, 66, 20); text('KAYDET', SW - 37, 5, '#fff', 12, 'center');
   // palet
   g.fillStyle = 'rgba(34,24,42,.92)'; g.fillRect(0, PAL_Y - 4, SW, SH - PAL_Y + 4);
@@ -1775,7 +1781,7 @@ function drawEditor() {
     if (e.a === 0 || e.g === 0) { g.strokeStyle = '#e33'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 4, y + 2); g.lineTo(x + PAL_W - 6, y + 22); g.stroke(); }
     if (k === ed.sec) { g.strokeStyle = '#ffd98a'; g.lineWidth = 3; g.strokeRect(x, y - 2, PAL_W - 2, 28); }
   });
-  text(ARAC[ed.sec][0] + (ARAC[ed.sec][1].r === '*' ? `  ${ed.renk}  (tekrar tıkla ya da C: renk seç)` : ''), 8, PAL_Y + 66, '#f4ecd8', 12);
+  text(ARAC[ed.sec][0] + (ARAC[ed.sec][1].r === '*' ? tf("  {0}  (tekrar tıkla ya da C: renk seç)", ed.renk) : ''), 8, PAL_Y + 66, '#f4ecd8', 12);
   if (ed.mt > 0) { g.font = FONT(14); const w = g.measureText(ed.mesaj).width + 24; box(SW / 2 - w / 2, 34, w, 34); text(ed.mesaj, SW / 2, 42, INK, 14, 'center'); }
 }
 function drawMap() {
@@ -1834,10 +1840,10 @@ function drawBattle() {
   if (B.opt.boss === 'habibe') drawFinalIsik();
   if (ch) return;
   if (B.q.length && typeof B.q[0] === 'string') return msgBox('', B.q[0], B.shown);
-  if (B.phase === 'bekle') return msgBox('', `${ON.karsi?.ad || 'Arkadaşın'} hamlesini seçiyor... (${Math.max(0, 30 - B.beklT | 0)})`, 9999);
+  if (B.phase === 'bekle') return msgBox('', tf("{0} hamlesini seçiyor... ({1})", ON.karsi?.ad || 'Arkadaşın', Math.max(0, 30 - B.beklT | 0)), 9999);
   const y0 = SH - 118;
   if (B.phase === 'menu') {
-    box(0, y0, SW - 270, 118); reveal(`${m.name} ne yapsın?`, 99, 26, y0 + 22, SW - 330);
+    box(0, y0, SW - 270, 118); reveal(tf("{0} ne yapsın?", m.name), 99, 26, y0 + 22, SW - 330);
     box(SW - 280, y0, 280, 118);
     ['SALDIR', 'TAKIM', 'ÇANTA', 'KAÇ'].forEach((s, i) => text((i === B.sel ? '▶' : '  ') + s, SW - 258 + (i & 1) * 130, y0 + 26 + (i >> 1) * 40));
   } else if (B.phase === 'moves') {
@@ -1874,7 +1880,7 @@ function introBasla() {
 function introBitir() {
   if (!INTRO) return;
   INTRO = null; P.gizli = false; mode = 'world'; muzik('gece'); takipSnap(); P.dir = 'right';
-  say([`${P.ad}|...Az önce bütün ışıklar söndü, değil mi?`, `${P.ad}|Ve yoldan bir şey koştu. Kedi değildi o. Kedi parlamaz.`, `${P.ad}|Bariyerin kolu da yerde, kırılmış... Tamam, sakin.`, `${P.ad}|Laptopu alıp çıkacağım. Önce nizamiyedeki bekçi abiye sorayım. (Space ile konuş)`], kaydet, 'oyuncu');
+  say([tf("{0}|...Az önce bütün ışıklar söndü, değil mi?", P.ad), tf("{0}|Ve yoldan bir şey koştu. Kedi değildi o. Kedi parlamaz.", P.ad), tf("{0}|Bariyerin kolu da yerde, kırılmış... Tamam, sakin.", P.ad), tf("{0}|Laptopu alıp çıkacağım. Önce nizamiyedeki bekçi abiye sorayım. (Space ile konuş)", P.ad)], kaydet, 'oyuncu');
 }
 function updIntro(dt) {
   const I = INTRO; I.t += dt;
@@ -1932,15 +1938,15 @@ function drawIntroUst() {
       const y = py + 140 + i * 62 + (1 - a) * -20; g.globalAlpha = a * (1 - cikis);
       g.fillStyle = 'rgba(255,255,255,.88)'; g.beginPath(); g.roundRect(px + 12, y, pw - 24, 54, 12); g.fill();
       text(kim, px + 24, y + 6, i === 3 ? '#c94f3c' : '#5b4a55', 12); text('şimdi', px + pw - 24, y + 6, '#8d84a0', 11, 'right');
-      g.font = FONT(13); let sat = '', yy = y + 22; for (const w of m.split(' ')) { if (g.measureText(sat + w).width > pw - 50) { text(sat, px + 24, yy, '#22182a', 13); sat = ''; yy += 15; } sat += w + ' '; } text(sat, px + 24, yy, '#22182a', 13);
+      g.font = FONT(13); let sat = '', yy = y + 22; for (const w of tr(m).split(' ')) { if (g.measureText(sat + w).width > pw - 50) { text(sat, px + 24, yy, '#22182a', 13); sat = ''; yy += 15; } sat += w + ' '; } text(sat, px + 24, yy, '#22182a', 13);
     });
     g.globalAlpha = 1;
   } else if (I.faz === 'baslik') {
     g.fillStyle = '#000'; g.fillRect(0, 0, SW, SH);
     const a = Math.min(1, I.t * 1.5, (3.2 - I.t) * 2); g.globalAlpha = Math.max(0, a);
-    text('IŞIK\'TA KARANLIK', SW / 2, SH / 2 - 50, '#ffd98a', 44, 'center');
-    g.fillStyle = '#a5432f'; g.fillRect(SW / 2 - 120, SH / 2 + 8, 240, 3);
-    text('Bölüm 1 · Gece Vardiyası', SW / 2, SH / 2 + 22, '#e8e2f8', 18, 'center');
+    text('IŞIKMON', SW / 2, SH / 2 - 62, '#ffd98a', 48, 'center'); text('LIGHTS OUT', SW / 2, SH / 2 - 12, '#f4ecd8', 20, 'center');
+    g.fillStyle = '#a5432f'; g.fillRect(SW / 2 - 120, SH / 2 + 16, 240, 3);
+    text('Bölüm 1 · Gece Vardiyası', SW / 2, SH / 2 + 30, '#e8e2f8', 18, 'center');
     g.globalAlpha = 1;
   } else {
     const k = I.faz === 'yazi' ? 1 : Math.min(1, I.t * 2);
@@ -2016,26 +2022,27 @@ function olusturAc(opt = {}) {
 // arkada kampüs gece yavaşça kayar (gez kamerası)
 const menu = document.getElementById('menu'), menuPanel = document.getElementById('menu-panel');
 const tarih = (t) => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const yuvaOzet = (d) => d ? `${d.P.ad} · ${d.team.length} yaratık · ${Object.keys(d.P.imza || {}).length} imza · 🏆 ${Object.keys(d.P.basarim || {}).length} · ${tarih(d.t)}` : 'Boş yuva';
+const yuvaOzet = (d) => d ? tf("{0} · {1} yaratık · {2} imza · 🏆 {3} · {4}", d.P.ad, d.team.length, Object.keys(d.P.imza || {}).length, Object.keys(d.P.basarim || {}).length, tarih(d.t)) : 'Boş yuva';
 function menuAc() {
   document.getElementById('yukle')?.remove();
   mode = 'menu'; P.gizli = true; gez = { x: NIZAMIYE.x * TP - 200, y: NIZAMIYE.mid * TP - SH / 2 - 120 }; muzik('baslik');
   menu.classList.add('acik'); menuPanel.innerHTML = '';
   const son = +localStorage.getItem('kampus2d-son') || 1, sd = kayitOku(son), dv = document.getElementById('m-devam');
-  dv.style.display = sd ? '' : 'none'; dv.textContent = sd ? `Devam et ▶ ${sd.P.ad}` : '';
+  dv.style.display = sd ? '' : 'none'; dv.textContent = sd ? tf("Devam et ▶ {0}", sd.P.ad) : '';
   dv.onclick = () => oyunaGir(son);
   document.getElementById('m-yeni').onclick = () => yuvaSec('yeni');
   document.getElementById('m-kayit').onclick = () => yuvaSec('yukle');
   document.getElementById('m-ayar').onclick = () => ayarAc();
   document.getElementById('m-online').onclick = () => onlinePanel();
   if (ON.rol) onlinePanel(); else if (new URLSearchParams(location.search).get('lobi') && !menuAc.otoLobi) { menuAc.otoLobi = 1; onlinePanel(new URLSearchParams(location.search).get('lobi')); }
-  document.getElementById('m-kredi').onclick = () => { menuPanel.innerHTML = '<h3>Krediler</h3><p>Web Design dönem projesi · Işık Üniversitesi</p><p>Harita: © OpenStreetMap katkıda bulunanlar (ODbL) · Şile Hikâyeleri projesi</p><p>Grafik ve ses: Ninja Adventure, Pixel-Boy &amp; AAA (CC0)</p><p>Font: Pixelify Sans (OFL)</p>'; };
+  const mDil = document.getElementById('m-dil'); mDil.textContent = DIL === 'en' ? '🌐 Türkçe' : '🌐 English'; mDil.onclick = () => dilDegis(DIL === 'en' ? 'tr' : 'en');
+  document.getElementById('m-kredi').onclick = () => { menuPanel.innerHTML = tr('<h3>Krediler</h3><p>Web Design dönem projesi · Işık Üniversitesi</p><p>Harita: © OpenStreetMap katkıda bulunanlar (ODbL) · Şile Hikâyeleri projesi</p><p>Grafik ve ses: Ninja Adventure, Pixel-Boy &amp; AAA (CC0)</p><p>Font: Pixelify Sans (OFL)</p>'); };
 }
 function yuvaSec(amac) {
   menuPanel.innerHTML = `<h3>${amac === 'yeni' ? 'Yeni oyun: hangi yuvaya?' : 'Kayıtlar'}</h3>`;
   for (const s of [1, 2, 3]) {
     const d = kayitOku(s), satir = document.createElement('div'); satir.className = 'yuva';
-    satir.innerHTML = `<b>Yuva ${s}</b><span>${yuvaOzet(d)}</span>`;
+    satir.innerHTML = tf("<b>Yuva {0}</b><span>{1}</span>", s, yuvaOzet(d));
     const b1 = document.createElement('button');
     if (amac === 'yeni') {
       b1.textContent = d ? 'Üstüne yaz' : 'Başla';
@@ -2055,7 +2062,7 @@ async function oyunaGir(s) {
   if (kayit.P.look) oyuncuCiz(kayit.P.look); else await loadChar(kayit.P.skin).catch(() => oyuncuCiz(VARSAYILAN.erkek));
   gez = null; P.gizli = false; yukle(kayit); if (kayit.P.look) oyuncuCiz(kayit.P.look);
   menu.classList.remove('acik'); mode = 'world'; cv.focus(); muzik('gece');
-  say([`${P.ad}|Neredeydim ben... Hah, tamam. Devam!`], null, 'oyuncu');
+  say([tf("{0}|Neredeydim ben... Hah, tamam. Devam!", P.ad)], null, 'oyuncu');
 }
 // ---------- DK: yıkık dökük iç mekan + final (Habibe Hoca) ----------
 const DK_KAPI = kapiOf('DK');
@@ -2098,8 +2105,8 @@ function habibeKonus(n) {
   if (P.final) return S(['Habibe Hoca|Işıklar geldi, dersler başlıyor. Yarın 08:30\'da sınıfta görmek istiyorum seni.', 'Habibe Hoca|...Laptopunu da şarj et.']);
   if (!yasayan()) return S(['Habibe Hoca|Yaratıkların ayakta duramıyor. Bitkin öğrenciyle sınav olmaz. Git dinlen, gel.']);
   const ilk = !n.gordu; n.gordu = 1;
-  S(ilk ? [`${P.ad}|Siz... Habibe Hoca?!`, 'Habibe Hoca|Şaşırdın mı? TEAM FF\'yi ben topladım. Bütünlemeci, Uzatmalı, Dokuzuncu Dönem... Hepsi benim öğrencim.',
-    'Habibe Hoca|Elektriği kestik ki kimse kaçamasın. Bu gece kampüsteki herkes FİNAL olacak!', `${P.ad}|Hocam, saat gece ikiyi geçti...`, 'Habibe Hoca|Sınav saati benim için her zaman uygundur.',
+  S(ilk ? [tf("{0}|Siz... Habibe Hoca?!", P.ad), 'Habibe Hoca|Şaşırdın mı? TEAM FF\'yi ben topladım. Bütünlemeci, Uzatmalı, Dokuzuncu Dönem... Hepsi benim öğrencim.',
+    'Habibe Hoca|Elektriği kestik ki kimse kaçamasın. Bu gece kampüsteki herkes FİNAL olacak!', tf("{0}|Hocam, saat gece ikiyi geçti...", P.ad), 'Habibe Hoca|Sınav saati benim için her zaman uygundur.',
     ...(P.gofret ? ['Köpük|Hav! Bu kadını tanıyorum. Bana bir kere "köpekler derse giremez" dedi. Kişisel bir mesele bu.'] : []),
     'Habibe Hoca|Yaratıklarını çıkar. Kitaplar kapalı, telefonlar sessizde. Başla!']
     : ['Habibe Hoca|Yine mi sen? Bütünlemeye mi kaldın? Güzel. Kitaplar kapalı. Başla!'], () => habibeSavas(n));
@@ -2111,7 +2118,7 @@ function habibeSavas(n) {
     npc: n, kk: 1000, boss: 'habibe', giris: 'Habibe Hoca Profesör Baykuş yaratığını çıkardı! Işıklar titriyor...', kazan: (cb) => {
       n.beaten = true; P.final = 1; efekt('rozet'); sarsinti(1, 'normal');
       say(['Habibe Hoca|...', 'Habibe Hoca|Pekâlâ. Geçtin. Hem de yüksek notla.', 'Habibe Hoca|Şalter arkadaki kitaplığın içinde. Aç bakalım.', '*KLAK!*', 'DK\'nın bütün ışıkları yandı. Bütün kampüsün ışıkları yandı!',
-        `${P.ad}|Laptop bende, proje bende, ışıklar geldi. Gidiyorum hocam!`, 'Habibe Hoca|Dur bakalım! Devamsızlık listesinde adın yok. Yarın 08:30, ilk ders.', `${P.ad}|...`,
+        tf("{0}|Laptop bende, proje bende, ışıklar geldi. Gidiyorum hocam!", P.ad), 'Habibe Hoca|Dur bakalım! Devamsızlık listesinde adın yok. Yarın 08:30, ilk ders.', `${P.ad}|...`,
         ...(P.gofret ? ['Köpük|Hav! Kazandık! Kampüs kurtuldu! Şimdi... simit var mı?'] : [])], () => { cb(); sonAc(); }, 'habibe');
     },
   }));
@@ -2123,9 +2130,9 @@ function updSon(dt) { SON.t += dt; if (SON.t > 2 && (pressed('a') || pressed('b'
 function drawSon() {
   g.fillStyle = '#07060c'; g.fillRect(0, 0, SW, SH);
   const a = Math.min(1, SON.t / 1.5); g.globalAlpha = a;
-  text('IŞIK\'TA KARANLIK', SW / 2, 70, '#ffd98a', 34, 'center');
+  text('IŞIKMON: LIGHTS OUT', SW / 2, 70, '#ffd98a', 34, 'center');
   text('Bölüm 1 · Gece Vardiyası · BİTTİ', SW / 2, 116, '#f4ecd8', 18, 'center');
-  const sat = [`${P.ad} kampüsün ışıklarını geri getirdi.`, `Takım: ${team.map((c) => c.name).join(', ')}`, `Yakalanan tür: ${Object.keys(P.yak || {}).length} · Başarım: ${Object.keys(P.basarim || {}).length}`, '', 'Web Design dönem projesi · Işık Üniversitesi', 'Harita: © OpenStreetMap (ODbL) · Şile Hikâyeleri', 'Grafik ve ses: Ninja Adventure (CC0) · Font: Pixelify Sans (OFL)'];
+  const sat = [tf("{0} kampüsün ışıklarını geri getirdi.", P.ad), tf("Takım: {0}", team.map((c) => c.name).join(', ')), tf("Yakalanan tür: {0} · Başarım: {1}", Object.keys(P.yak || {}).length, Object.keys(P.basarim || {}).length), '', 'Web Design dönem projesi · Işık Üniversitesi', 'Harita: © OpenStreetMap (ODbL) · Şile Hikâyeleri', 'Grafik ve ses: Ninja Adventure (CC0) · Font: Pixelify Sans (OFL)'];
   sat.forEach((s, i) => { g.globalAlpha = Math.max(0, Math.min(1, (SON.t - 1 - i * .4) / .8)); text(s, SW / 2, 170 + i * 26, i < 3 ? '#cfe6ff' : '#8d84a0', 15, 'center'); });
   g.globalAlpha = SON.t > 4 ? .5 + Math.sin(TIME * 4) * .5 : 0; text('Space: kampüse dön (oyun devam ediyor)', SW / 2, SH - 34, '#ffd98a', 13, 'center');
   g.globalAlpha = 1;
@@ -2140,7 +2147,7 @@ const dugme = (t, f, cls) => { const b = el('button', t, cls); b.onclick = f; re
 function onlinePanel(kod) {
   menuPanel.dataset.lobi = ''; LOBI.key = '';
   if (ON.rol) return lobiCiz();
-  menuPanel.innerHTML = `<h3>Online · 2 kişi</h3><p>Lobiyi kuran <b>host</b> olur: hikâyeyi, yolu, konuşmaları ve savaşları o başlatır. Arkadaşın linkle gelir, ikiniz de <b>Hazır</b> deyince birlikte en baştan (ya da host'un kaydından) başlarsınız. Savaşta rakip <b>2 yaratık</b> çıkarır, herkes kendi hamlesini seçer.</p>`;
+  menuPanel.innerHTML = tf("<h3>Online · 2 kişi</h3><p>Lobiyi kuran <b>host</b> olur: hikâyeyi, yolu, konuşmaları ve savaşları o başlatır. Arkadaşın linkle gelir, ikiniz de <b>Hazır</b> deyince birlikte en baştan (ya da host'un kaydından) başlarsınız. Savaşta rakip <b>2 yaratık</b> çıkarır, herkes kendi hamlesini seçer.</p>");
   const durum = el('p');
   const hata = (e) => { durum.textContent = '⚠ ' + (e.message || e); durum.style.color = '#ff9a8a'; };
   menuPanel.append(dugme('Lobi kur (host ol)', async (e) => { e.target.disabled = true; durum.textContent = 'Lobi kuruluyor...'; try { await lobiKur(); Object.assign(LOBI, { hazir: false, secim: null, girdi: false, basladi: false }); lobiCiz(); } catch (er) { hata(er); e.target.disabled = false; } }));
@@ -2153,28 +2160,28 @@ function onlinePanel(kod) {
 function lobiCiz() {
   menuPanel.dataset.lobi = '1'; menuPanel.innerHTML = '';
   const K = ON.karsi;
-  menuPanel.append(el('h3', `🌐 Lobi ${ON.kod}`));
+  menuPanel.append(el('h3', tf("🌐 Lobi {0}", ON.kod)));
   if (ON.hata) { const p = el('p', '⚠ ' + ON.hata); p.style.color = '#ff9a8a'; menuPanel.append(p); }
   if (ON.rol === 'host') {
     const link = lobiLink(), sat = el('div', null, 'yuva'), inp = el('input'); inp.readOnly = true; inp.value = link; inp.style.cssText = 'flex:1;font:inherit;padding:6px';
     sat.append(inp, dugme('Kopyala', (e) => { navigator.clipboard?.writeText(link); e.target.textContent = 'Kopyalandı ✓'; })); menuPanel.append(el('p', 'Bu linki arkadaşına yolla (ya da kodu söyle):'), sat);
     if (yerelLink()) menuPanel.append(el('p', 'Not: oyun şu an bu bilgisayarda (localhost) açık. Link arkadaşında açılmaz. Oyunu GitHub linkinden açıp lobiyi orada kur. Kod yine de çalışır: arkadaşın oyunun GitHub sayfasında Online > Katıl\'a bu kodu yazabilir.'));
-    const ark = !ON.bagli ? '⏳ bekleniyor...' : !K?.hazir ? `${K?.ad || 'Arkadaşın'} bağlandı, karakter seçiyor...` : `${K.ad} ✓ HAZIR`;
-    menuPanel.append(el('p', `👑 Sen (host)   ·   👤 ${ark}`));
+    const ark = !ON.bagli ? '⏳ bekleniyor...' : !K?.hazir ? tf("{0} bağlandı, karakter seçiyor...", K?.ad || 'Arkadaşın') : `${K.ad} ✓ HAZIR`;
+    menuPanel.append(el('p', tf("👑 Sen (host)   ·   👤 {0}", ark)));
     const son = +localStorage.getItem('kampus2d-son') || 1, sd = kayitOku(son), hazir = ON.bagli && K?.hazir;
     const yeni = dugme('▶ Birlikte YENİ OYUN', () => { LOBI.basladi = true; menuPanel.dataset.lobi = ''; yuvaSec('yeni'); }); yeni.disabled = !hazir;
-    const dev = dugme(sd ? `▶ Birlikte devam: ${sd.P.ad}` : 'Kayıt yok', () => { LOBI.basladi = true; menuPanel.dataset.lobi = ''; oyunaGir(son); }); dev.disabled = !hazir || !sd;
+    const dev = dugme(sd ? tf("▶ Birlikte devam: {0}", sd.P.ad) : 'Kayıt yok', () => { LOBI.basladi = true; menuPanel.dataset.lobi = ''; oyunaGir(son); }); dev.disabled = !hazir || !sd;
     menuPanel.append(yeni, dev);
     if (!hazir) menuPanel.append(el('p', 'Arkadaşın "Hazırım" deyince başlatabilirsin.'));
   } else {
     if (!ON.bagli) menuPanel.append(el('p', '⏳ Host\'a bağlanılıyor...'));
-    else menuPanel.append(el('p', `👑 Host: ${K?.ad || '...'}${K?.basladi ? (OYUNDA(K.mode) ? ' · oyunda' : ' · hikâyeyi başlatıyor...') : ' · lobide'}`));
+    else menuPanel.append(el('p', tf("👑 Host: {0}{1}", K?.ad || '...', K?.basladi ? (OYUNDA(K.mode) ? ' · oyunda' : ' · hikâyeyi başlatıyor...') : ' · lobide')));
     if (!LOBI.secim) {
       menuPanel.append(el('p', 'Hangi karakterle geleceksin?'));
-      for (const s of [1, 2, 3]) { const d = kayitOku(s); if (d) menuPanel.append(dugme(`Yuva ${s}: ${yuvaOzet(d)}`, () => { LOBI.secim = { tur: 'kayit', slot: s, ad: d.P.ad, look: d.P.look }; lobiCiz(); })); }
+      for (const s of [1, 2, 3]) { const d = kayitOku(s); if (d) menuPanel.append(dugme(tf("Yuva {0}: {1}", s, yuvaOzet(d)), () => { LOBI.secim = { tur: 'kayit', slot: s, ad: d.P.ad, look: d.P.look }; lobiCiz(); })); }
       menuPanel.append(dugme('+ Yeni karakter oluştur', () => { menu.classList.remove('acik'); olusturAc({ bitti: (L, ad) => { LOBI.secim = { tur: 'yeni', ad, look: L }; menu.classList.add('acik'); lobiCiz(); } }); }));
     } else {
-      menuPanel.append(el('p', `Karakterin: ${LOBI.secim.ad} (${LOBI.secim.tur === 'yeni' ? 'yeni, ilk yaratığını oyunda seçeceksin' : 'kendi kaydın'})`));
+      menuPanel.append(el('p', tf("Karakterin: {0} ({1})", LOBI.secim.ad, LOBI.secim.tur === 'yeni' ? 'yeni, ilk yaratığını oyunda seçeceksin' : 'kendi kaydın')));
       if (!LOBI.hazir) menuPanel.append(dugme('✓ HAZIRIM', () => { LOBI.hazir = true; lobiCiz(); }), dugme('Değiştir', () => { LOBI.secim = null; lobiCiz(); }));
       else menuPanel.append(el('p', '✓ Hazırsın. Host başlatınca otomatik oyuna gireceksin.'), dugme('Hazır değilim', () => { LOBI.hazir = false; lobiCiz(); }));
     }
@@ -2202,20 +2209,22 @@ async function misafirBasla() {
     oyuncuCiz(S.look); gez = null; P.gizli = false; menu.classList.remove('acik'); mode = 'world'; cv.focus(); muzik('gece');
   }
   if (K.gx != null) { P.x = P.fx = K.gx; P.y = P.fy = K.gy; }
-  menuPanel.dataset.lobi = ''; toast(`🌐 ${K.ad} ile oyundasın! O önde, sen arkasında.`);
+  menuPanel.dataset.lobi = ''; toast(tf("🌐 {0} ile oyundasın! O önde, sen arkasında.", K.ad));
   gonder({ t: 'merhaba', ad: P.ad });
 }
 // misafirin ilk yaratığı: host'unki gelince (ya da host kayıttan başladıysa hemen) seçer
 function misafirBaslangic() {
   if (team.length || ch || dlg || mode !== 'world' || !ON.karsi?.takim) return;
-  say([`Bekçi|${ON.karsi.ad} yaratığını aldı. Sen de boş gezme evlat, al birini!`], () => choose('Hangisini alıyorsun?', ['mangal', 'semender', 'sarmasik'].map((k) => ({ label: `${SPECIES[k].ad} (${SPECIES[k].tip})`, value: k })), (k) => {
-    const c = make(k, 5); team.push(c); yakalandi(k); P.starter = k; kaydet(); say([`${c.name} artık seninle! Savaşlarda yanında olacak.`]);
+  say([tf("Bekçi|{0} yaratığını aldı. Sen de boş gezme evlat, al birini!", ON.karsi.ad)], () => choose('Hangisini alıyorsun?', ['mangal', 'semender', 'sarmasik'].map((k) => ({ label: `${SPECIES[k].ad} (${SPECIES[k].tip})`, value: k })), (k) => {
+    const c = make(k, 5); team.push(c); yakalandi(k); P.starter = k; kaydet(); say([tf("{0} artık seninle! Savaşlarda yanında olacak.", c.name)]);
   }, { cancel: false, preview: true }), 'bekci');
 }
 
 // ayarlar ekranı: menüden de telefondan da açılır
 const ayarEkran = document.getElementById('ayar-ekran');
 let ayarGeri = null;
+// dil değişince sayfa yeniden açılır (oyundaysa önce kaydedilir: beforeunload)
+function dilDegis(v) { if (v === DIL) return; AYAR.dil = v; localStorage.setItem('kampus2d-ayar', JSON.stringify(AYAR)); location.reload(); }
 function ayarAc(geri) {
   ayarGeri = geri || null; ayarEkran.classList.add('acik');
   const govde = document.getElementById('ayar-govde'); govde.innerHTML = '';
@@ -2231,6 +2240,9 @@ function ayarAc(geri) {
   satir('Mini harita', secim('mini', [[1, 'Açık'], [0, 'Kapalı']]));
   satir('Hedef oku', secim('ok', [[1, 'Açık'], [0, 'Kapalı']]));
   satir('Gece efekti', secim('gece', [[1, 'Açık'], [0, 'Kapalı']]));
+  const dilD = document.createElement('div'); dilD.className = 'sec';
+  for (const [v, ad] of [['tr', 'Türkçe'], ['en', 'English']]) { const b = document.createElement('button'); b.className = 'hap' + (DIL === v ? ' on' : ''); b.textContent = ad; b.onclick = () => dilDegis(v); dilD.append(b); }
+  satir('Dil / Language', dilD);
   document.getElementById('ayar-kapat').onclick = () => { ayarEkran.classList.remove('acik'); cv.focus(); const cb = ayarGeri; ayarGeri = null; cb && cb(); };
 }
 

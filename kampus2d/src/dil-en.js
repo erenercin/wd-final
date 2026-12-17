@@ -968,5 +968,9 @@ export default {
 "Tamam ✔": "OK ✔",
 "Oklar/WASD yürü · Shift koş · Space konuş/onayla · X geri · T takım · Q telefon · H Köpük · G scooter · N ses · M harita · F2 editör": "Arrows/WASD walk · Shift run · Space talk/confirm · X back · T team · Q phone · H Köpük · G scooter · N sound · M map · F2 editor",
 "Oklar/WASD yürü · Shift koş · Space konuş/onayla · X geri · T takım · Q telefon · H Köpük · G scooter · N ses · M harita": "Arrows/WASD walk · Shift run · Space talk/confirm · X back · T team · Q phone · H Köpük · G scooter · N sound · M map",
-"Dil / Language": "Language / Dil"
+"Dil / Language": "Language / Dil",
+"{0}: hangisine?": "{0}: which one?",
+"← → seç · Space onayla · X geri": "← → pick · Space confirm · X back",
+"Konuşmaları {0} başlatıyor.": "{0} starts the conversations.",
+"🌐 {0} ile oyundasın! Serbestçe gezebilirsin.": "🌐 You're playing with {0}! Feel free to roam."
 };

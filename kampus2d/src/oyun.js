@@ -500,7 +500,8 @@ function basarimListe(geri) {
 
 // ---------- ONLINE: host + misafir ----------
 // Host: dünyayı yönetir, misafiri arkasından yürütür, savaşları iki kişilik yapar (rakip 2 yaratık çıkarır).
-// Misafir: host'un dünyasında onun arkasından gelir, kendi yaratığının hamlesini seçer, savaşı izler.
+// Misafir: host'un dünyasında serbestçe gezer (konuşma/savaşı host başlatır; misafir uzun otta yürürse host'a karşılaşma yollar),
+//   kendi yaratığının hamlesini ve hedefini seçer, savaşı izler.
 const ozet = (c) => c && { sp: c.sp, name: c.name, lvl: c.lvl, hp: c.hp, max: c.max, tip: c.tip, st: c.st };
 let IZ = [], ONLINE_SKIN = {}, gPos = null, hPos = null;
 function onlineSkin(ad, look) { const k = JSON.stringify(look); if (ONLINE_SKIN[ad] !== k && look) { const r = karakterCiz(look); sheets[ad] = r.sheet; faces[ad] = r.face; ONLINE_SKIN[ad] = k; } }
@@ -519,67 +520,86 @@ function onlineGuncelle(dt) {
     if (ON.karsi?.look) onlineSkin('misafir', ON.karsi.look);
     for (const o of olaylar()) {
       if (o.t === 'merhaba') { toast(tf("🌐 {0} lobiye katıldı!", o.ad)); efekt('rozet', .6); }
-      if (o.t === 'hamle' && B?.ortak && o.tur === B.tur && B.ally?.moves.includes(o.k)) B.allyHamle = o.k;
+      if (o.t === 'hamle' && B?.ortak && o.tur === B.tur && B.ally?.moves.includes(o.k)) { B.allyHamle = o.k; B.allyHedef = o.h || null; }
+      if (o.t === 'vahsi' && mode === 'world' && !dlg && !ch && !B && !gez && !ed && yasayan()) startWild(); // misafir otta yürüdü
     }
   } else {
     const li = team.findIndex((c) => c.hp > 0);
-    ON.durum = { ad: P.ad, look: P.look, hazir: true, lider: li >= 0 ? team[li] : null, li };
+    ON.durum = { ad: P.ad, look: P.look, hazir: true, lider: li >= 0 ? team[li] : null, li, x: P.x, y: P.y, dir: P.dir, mode };
     misafirBaslangic();
     const K = ON.karsi;
     if (K?.look) onlineSkin('host', K.look);
     for (const o of olaylar()) {
-      if (o.t === 'hamle_iste') { const c = team[o.li]; if (c) { if (ch) ch = null; choose(tf("{0} ne yapsın? ({1} ile beraber)", c.name, ON.karsi?.ad || 'host'), o.moves.map((k) => ({ label: MOVES[k].ad, value: k })), (k) => { gonder({ t: 'hamle', k: k || o.moves[0], tur: o.tur }); }, { cancel: false, info: (k) => moveInfo(k) }); } }
+      if (o.t === 'hamle_iste') { const c = team[o.li]; if (c) { if (ch) ch = null; choose(tf("{0} ne yapsın? ({1} ile beraber)", c.name, ON.karsi?.ad || 'host'), o.moves.map((k) => ({ label: MOVES[k].ad, value: k })), (k) => {
+        k = k || o.moves[0];
+        if (o.hedef && hedefGerek(k)) return choose(tf("{0}: hangisine?", MOVES[k].ad), [{ label: o.hedef[0], value: 'enemy' }, { label: o.hedef[1], value: 'enemy2' }], (h) => gonder({ t: 'hamle', k, h: h || 'enemy', tur: o.tur }), { cancel: false });
+        gonder({ t: 'hamle', k, tur: o.tur });
+      }, { cancel: false, info: (k) => moveInfo(k) }); } }
       if (o.t === 'savas_bitti') { if (o.c && team[o.li]) Object.assign(team[o.li], o.c); toast(o.sonuc === 'lose' ? 'Kaybettiniz... çaycıya!' : 'Savaş bitti!'); if (o.sonuc === 'lose') team.forEach(iyiles); kaydet(); }
     }
     if (K?.sv && mode === 'world' && !dlg) { mode = 'izle'; muzik('savas'); }
     else if (!K?.sv && mode === 'izle') { mode = 'world'; ch = null; muzik('gece'); }
   }
 }
-// misafir: kendi kendine yürümez, host'un verdiği yere adım atar
-function misafirAdim() {
-  const K = ON.karsi; if (!K) return;
-  const [gx, gy] = [K.gx, K.gy];
-  if (gx === P.x && gy === P.y) return;
-  const d = Math.abs(gx - P.x) + Math.abs(gy - P.y);
-  if (d === 1) { P.dir = gx > P.x ? 'right' : gx < P.x ? 'left' : gy > P.y ? 'down' : 'up'; P.fx = P.x; P.fy = P.y; P.x = gx; P.y = gy; P.moving = true; P.t = 0; P.step++; P.speed = 0.16; }
-  else { P.x = P.fx = gx; P.y = P.fy = gy; }
-}
 // diğer oyuncuyu dünyada çiz (adı üstünde)
 function onlineCiz(ents, cx, cy, dt) {
   if (!ON.rol || !ON.karsi) return;
   const K = ON.karsi, isim = ON.rol === 'host' ? 'misafir' : 'host';
   if (!sheets[isim] || !K.look) return;
-  const hedef = ON.rol === 'host' ? IZ[Math.min(3, IZ.length - 1)] : [K.x, K.y];
-  if (!hedef) return;
+  if (K.x == null || !OYUNDA(K.mode || 'world')) return;
+  const hedef = [K.x, K.y];
   let p = ON.rol === 'host' ? (gPos ||= [...hedef]) : (hPos ||= [...hedef]);
   if (Math.abs(p[0] - hedef[0]) + Math.abs(p[1] - hedef[1]) > 3) { p[0] = hedef[0]; p[1] = hedef[1]; }
   p[0] += (hedef[0] - p[0]) * Math.min(1, dt * 9); p[1] += (hedef[1] - p[1]) * Math.min(1, dt * 9);
-  const yur = Math.abs(hedef[0] - p[0]) + Math.abs(hedef[1] - p[1]) > .05, dir = ON.rol === 'host' ? (hedef[0] > p[0] + .01 ? 'right' : hedef[0] < p[0] - .01 ? 'left' : hedef[1] < p[1] - .01 ? 'up' : 'down') : K.dir;
+  const yur = Math.abs(hedef[0] - p[0]) + Math.abs(hedef[1] - p[1]) > .05, dir = K.dir || 'down';
   const x = p[0] * TP - cx, y = p[1] * TP - cy;
   ents.push({ y: p[1] * TP, d: () => { drawChar(isim, x, y - 6, dir, yur ? ((TIME * 8) | 0) % 4 : 0); g.font = FONT(12); const w = g.measureText(K.ad).width + 10; g.fillStyle = 'rgba(18,14,24,.75)'; g.fillRect(x + TP / 2 - w / 2, y - 26, w, 16); text(K.ad, x + TP / 2, y - 25, ON.bagli ? '#9fe0ff' : '#888', 12, 'center'); } });
 }
 function onlineHUD() {
   if (!ON.rol) return;
-  const t = ON.rol === 'host' ? tf("🌐 LOBİ {0} · {1}", ON.kod, ON.bagli ? (ON.karsi?.ad || 'arkadaş') + ' bağlı' : 'arkadaş bekleniyor') : `🌐 ${ON.kod} · ${ON.bagli ? (ON.karsi?.ad || 'host') + ' önde' : 'bağlantı yok...'}`;
+  const t = ON.rol === 'host' ? tf("🌐 LOBİ {0} · {1}", ON.kod, ON.bagli ? (ON.karsi?.ad || 'arkadaş') + ' bağlı' : 'arkadaş bekleniyor') : `🌐 ${ON.kod} · ${ON.bagli ? (ON.karsi?.ad || 'host') + ' bağlı' : 'bağlantı yok...'}`;
   g.font = FONT(12); const w = g.measureText(t).width + 16;
   g.fillStyle = 'rgba(18,14,24,.82)'; g.fillRect(SW - w - 8, SH - 30, w, 22); text(t, SW - 16, SH - 27, ON.bagli ? '#9fe0ff' : '#ffb0a0', 12, 'right');
   if (misafirMi() && ON.karsi?.dlg && !dlg && mode === 'world') { const [sp, s] = splitLine(ON.karsi.dlg); msgBox(sp, s, 9999, null); }
 }
-// misafirin savaş ekranı: host'un savaşını izler
-function drawIzle() {
-  const S = ON.karsi?.sv; if (!S) return;
+// iki kişilik savaş sahnesi (host da misafir de bunu çizer). Rakipler sağ üstte yan yana, bilgileri sol üstte;
+// bizimkiler sol altta, bilgileri sağ altta. o: { e1, e2, ben, ark, arkAd, hedef: 0|1|null, flash: yaratık, ball }
+function drawOrtak(o) {
   const grd = g.createLinearGradient(0, 0, 0, SH); grd.addColorStop(0, '#2b2350'); grd.addColorStop(.6, '#5b4a7a'); grd.addColorStop(1, '#8a7a5a');
   g.fillStyle = grd; g.fillRect(0, 0, SW, SH);
-  const ox = (SW - 480) / 2; g.save(); g.translate(ox, 0);
-  g.fillStyle = '#9fb06a'; g.beginPath(); g.ellipse(340, 172, 140, 24, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(124, 290, 140, 26, 0, 0, 7); g.fill();
-  if (S.e2?.hp > 0) drawMon(S.e2.sp, 236, 66, 84, false);
-  if (S.e1?.hp > 0) drawMon(S.e1.sp, 330, 52, 100, false);
-  if (S.me?.hp > 0) drawMon(S.me.sp, 30, 176, 110, true);
-  if (S.al?.hp > 0) drawMon(S.al.sp, 140, 190, 100, true);
-  const mb = (c, x, y, w, etiket) => { if (!c) return; box(x, y, w, 46); text(`${etiket}${c.name}`, x + 14, y + 10, INK, 13); text('Sv' + c.lvl, x + w - 12, y + 10, INK, 13, 'right'); hpBar(x + 14, y + 30, w - 28, c.hp, c.max); };
-  mb(S.e1, 8, 8, 230, ''); mb(S.e2, 8, 56, 230, '');
-  mb(S.me, 250, 196, 222, (ON.karsi.ad || 'Host') + ': '); mb(S.al, 250, 244, 222, 'Sen: ');
+  const ox = (SW - 480) / 2; g.save(); g.translate(ox, 0); g.imageSmoothingEnabled = false;
+  g.fillStyle = '#9fb06a'; g.beginPath(); g.ellipse(350, 170, 140, 24, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(124, 292, 140, 24, 0, 0, 7); g.fill();
+  const yan = (k) => o.flash === k && (TIME * 20 | 0) % 2; // vurulan yanıp söner
+  const E = [[o.e1, 256, 72, 'e1'], [o.e2, 354, 62, 'e2']];
+  E.forEach(([c, x, y, k], i) => {
+    if (!c || c.hp <= 0) return;
+    if (i === 0 && o.ball) { g.save(); g.translate(x + 44, y + 50); g.rotate(Math.sin(TIME * 18) * .18); g.fillStyle = INK; g.fillRect(-28, -18, 56, 36); g.fillStyle = '#fff'; g.fillRect(-25, -15, 50, 30); g.fillStyle = '#2c5aa0'; g.fillRect(-25, -15, 50, 8); g.restore(); return; }
+    if (!yan(k)) drawMon(c.sp, x, y + Math.sin(TIME * 3 + i) * 2, 88, false);
+    if (o.hedef === i) text('▼', x + 44, y - 18 + Math.abs(Math.sin(TIME * 6)) * 6, '#ffd98a', 22, 'center');
+  });
+  if (o.ark && o.ark.hp > 0 && !yan('ark')) drawMon(o.ark.sp, 132, 192, 92, true);
+  if (o.ben && o.ben.hp > 0 && !yan('ben')) drawMon(o.ben.sp, 24, 180, 104, true);
+  // bilgi kutusu: ad + Sv, sağda etiket (sahibi / durum), altta can çubuğu
+  const kutu = (c, x, y, w, sag, sagRenk, secili, sayi) => {
+    if (!c) return;
+    box(x, y, w, sayi ? 54 : 46); if (secili) { g.strokeStyle = '#e8b730'; g.lineWidth = 3; g.strokeRect(x + 1, y + 1, w - 2, (sayi ? 54 : 46) - 2); }
+    g.globalAlpha = c.hp > 0 ? 1 : .45;
+    text(c.name, x + 14, y + 9, INK, 14); text('Sv' + c.lvl, x + w - 12, y + 9, INK, 14, 'right');
+    if (c.st) stTag(c.st, x + w - 86, y + 7);
+    hpBar(x + 50, y + 30, sayi || sag ? w - 140 : w - 64, c.hp, c.max);
+    if (!sayi && sag) text(sag, x + w - 12, y + 29, sagRenk, 12, 'right'); // arkadaşın yaratığı: sahibinin adı
+    if (sayi) text(`${Math.ceil(c.hp)}/${c.max}`, x + w - 12, y + 28, INK, 13, 'right');
+    g.globalAlpha = 1;
+  };
+  kutu(o.e1, 8, 8, 232, '', INK, o.hedef === 0); kutu(o.e2, 8, 58, 232, '', INK, o.hedef === 1);
+  kutu(o.ben, 248, 198, 224, '', INK, false, true); kutu(o.ark, 248, 256, 224, o.arkAd, '#2c5aa0');
   g.restore();
+}
+const sahne = (c, hp) => c && { sp: c.sp, name: c.name, lvl: c.lvl, hp: hp ?? c.hp, max: c.max, st: c.st };
+// misafirin savaş ekranı: host'un savaşını izler (kendi yaratığı önde)
+function drawIzle() {
+  const S = ON.karsi?.sv; if (!S) return;
+  drawOrtak({ e1: S.e1, e2: S.e2, ben: S.al, ark: S.me, arkAd: ON.karsi.ad || 'Host' });
   if (ch) return;
   msgBox('', S.bekle ? tf("{0} hamlesini seçti, seni bekliyor...", ON.karsi.ad) : S.msg || '...', 9999);
 }
@@ -592,22 +612,24 @@ function allyXp(m, e) {
   for (let L = from + 1; L <= l; L++) { levelUp(m, L); snap(); msg(tf("{0} seviye {1} oldu!", who(m), L)); for (const k of newMoves(m.sp, L)) if (!m.moves.includes(k) && m.moves.length < 4) { m.moves.push(k); msg(tf("{0} {1} öğrendi!", who(m), MOVES[k].ad)); } }
 }
 // iki kişilik tur: dört yaratık hıza göre sırayla. Bizimkiler karşısındakine, rakipler rastgele birimize vurur.
+// hamle bir rakibe mi gidiyor (hasar, durum ya da rakibin statı)? kendine yapılanlarda hedef sorulmaz
+function hedefGerek(k) { const mv = MOVES[k]; return !!(mv && (mv.g || mv.st || mv.o)); }
 function ortakTur(act) {
   const L = [];
-  if (act.t === 'move') L.push({ A: B.me, k: act.k, biz: 1 });
-  if (B.ally?.hp > 0) L.push({ A: B.ally, k: B.allyHamle || aiMove(B.ally, B.enemy), biz: 1 });
+  if (act.t === 'move') L.push({ A: B.me, k: act.k, biz: 1, h: act.hedef || 'enemy' });
+  if (B.ally?.hp > 0) L.push({ A: B.ally, k: B.allyHamle || aiMove(B.ally, B.enemy), biz: 1, h: B.allyHedef || 'enemy2' });
   for (const e of [B.enemy, B.enemy2]) if (e?.hp > 0) L.push({ A: e });
   L.sort((a, b) => effStat(b.A, 'spd') - effStat(a.A, 'spd'));
   const canli = (l) => l.filter((c) => c && c.hp > 0);
   for (const x of L) {
     if (x.A.hp <= 0) continue;
     let D;
-    if (x.biz) { const ilk = x.A === B.me ? B.enemy : (B.enemy2?.hp > 0 ? B.enemy2 : B.enemy); D = ilk?.hp > 0 ? ilk : canli([B.enemy, B.enemy2])[0]; }
+    if (x.biz) { const ilk = B[x.h]; D = ilk?.hp > 0 ? ilk : canli([B.enemy, B.enemy2])[0]; } // seçilen hedef bayıldıysa diğerine
     else { const al = canli([B.me, B.ally]); D = al[Math.random() * al.length | 0]; }
     if (!D) continue;
     doMove(x.A, D, x.k || aiMove(x.A, D));
   }
-  B.allyHamle = null; B.istendi = false; B.tur++;
+  B.allyHamle = null; B.allyHedef = null; B.istendi = false; B.tur++;
   if (B.opt.boss === 'css') cssBoz();
   ortakEndTurn();
 }
@@ -891,7 +913,7 @@ function updWorld(dt) {
   if (!gez && (otoT += dt) > 20 && !P.moving) { otoT = 0; kaydet(); }
   if (P.moving) {
     P.t += dt / P.speed;
-    if (P.t >= 1) { P.moving = false; P.t = 0; P.hop = 0; P.fx = P.x; P.fy = P.y; F.fx = F.x; F.fy = F.y; D.fx = D.x; D.fy = D.y; if (!misafirMi()) arrived(); }
+    if (P.t >= 1) { P.moving = false; P.t = 0; P.hop = 0; P.fx = P.x; P.fy = P.y; F.fx = F.x; F.fy = F.y; D.fx = D.x; D.fy = D.y; misafirMi() ? misafirVardi() : arrived(); }
     return;
   }
   if (gez) {
@@ -902,15 +924,11 @@ function updWorld(dt) {
     else if (pressed('g') || pressed('b')) gez = null;
     return;
   }
-  if (misafirMi() && !showMap) {
-    if (pressed('m')) { showMap = true; return; } if (pressed('t') && team.length) return showTeam(); if (pressed('q')) return telefon();
-    return misafirAdim();
-  }
   if (showMap) { if (pressed('g')) { showMap = false; gez = { x: cam[0], y: cam[1] }; } else if (pressed('m') || pressed('b') || pressed('a')) showMap = false; return; }
   if (pressed('m')) { showMap = true; return; }
   if (pressed('t') && team.length) return showTeam();
   if (pressed('q')) return telefon();
-  if (pressed('ipucu')) return P.gofret ? gofretKonus() : say([`${P.ad}|${gorev().m}...`], null, 'oyuncu');
+  if (pressed('ipucu') && !misafirMi()) return P.gofret ? gofretKonus() : say([`${P.ad}|${gorev().m}...`], null, 'oyuncu');
   if (pressed('scooter') || pressed('g')) {
     if (!inv.scooter) say(['Scooter\'ın yok. Kafe\'nin yanındaki kantinde satılıyor (500 KK).']);
     else { P.scooter = !P.scooter; efekt(P.scooter ? 'tamam' : 'iptal', .4); }
@@ -949,7 +967,13 @@ function arrived() {
 const RAKIP = { mangal: 'semender', semender: 'sarmasik', sarmasik: 'mangal' };
 // ilk karşılaşmada Efe'yin yaratığı yeni alındığı için tip hareketini henüz bilmiyor (adil açılış)
 const ILK = { semender: ['kuyruk', 'kaygan'], sarmasik: ['dolan', 'polen'], mangal: ['kafa', 'duman'] };
+// misafir: kapılar ve çıkış çalışır; uzun otta karşılaşmayı host başlatır (iki kişilik savaş)
+function misafirVardi() {
+  if (deko[idx(P.x, P.y)] === DK.CIKIS) return disariCik();
+  if (ter[idx(P.x, P.y)] === T.UZUN && yasayan() && Math.random() < 0.12) gonder({ t: 'vahsi' });
+}
 function interact(x, y) {
+  if (misafirMi() && npcAt(x, y)) return toast(tf("Konuşmaları {0} başlatıyor.", ON.karsi?.ad || 'host'));
   if (P.gofret && x === D.x && y === D.y) return gofretKonus();
   const n = npcAt(x, y);
   if (n) { n.dir = OPP[P.dir]; return talk(n); }
@@ -1189,7 +1213,7 @@ function mkSnap() {
 const snap = () => B.q.push(mkSnap());
 const foe = (c) => B.foes.includes(c);
 const who = (c) => (B?.ally === c ? tr('Arkadaşının') + ' ' : '') + (foe(c) ? (B.trainer ? ilgi(B.trainer) + ' ' : tr('Yabani') + ' ') : '') + tr(c.name);
-const hit = (c) => B.q.push(() => { efekt('vur'); if (foe(c)) B.flashE = .5; else { B.flashM = .5; B.shake = .3; } });
+const hit = (c) => B.q.push(() => { efekt('vur'); B.flashC = c; if (foe(c)) B.flashE = .5; else { B.flashM = .5; B.shake = .3; } });
 const ses = (ad) => B.q.push(() => efekt(ad));
 
 function canAct(A) {
@@ -1401,7 +1425,7 @@ function updBattle(dt) {
     return;
   }
   if (B.phase === 'q') { B.phase = 'menu'; B.sel = 0; }
-  if (B.ortak && B.ally?.hp > 0 && !B.istendi && (B.phase === 'menu' || B.phase === 'moves')) { B.istendi = true; gonder({ t: 'hamle_iste', tur: B.tur, li: B.allyLi, moves: B.ally.moves }); }
+  if (B.ortak && B.ally?.hp > 0 && !B.istendi && (B.phase === 'menu' || B.phase === 'moves')) { B.istendi = true; gonder({ t: 'hamle_iste', tur: B.tur, li: B.allyLi, moves: B.ally.moves, hedef: B.enemy?.hp > 0 && B.enemy2?.hp > 0 ? [B.enemy.name, B.enemy2.name] : null }); }
   if (B.phase === 'bekle') {
     B.beklT += dt;
     if (B.allyHamle || B.beklT > 30 || !ON.bagli) { if (!B.allyHamle) B.zamanAsimi = true; const a = B.bekleyen; B.bekleyen = null; return turn(a); }
@@ -1417,7 +1441,16 @@ function updBattle(dt) {
     if (pressed('a')) BMENU[B.sel]();
   } else if (B.phase === 'moves') {
     nav(B.me.moves.length);
-    if (pressed('b')) { B.phase = 'menu'; B.sel = 0; } else if (pressed('a')) turn({ t: 'move', k: B.me.moves[B.sel] });
+    if (pressed('b')) { B.phase = 'menu'; B.sel = 0; }
+    else if (pressed('a')) {
+      const k = B.me.moves[B.sel];
+      if (B.ortak && hedefGerek(k) && B.enemy?.hp > 0 && B.enemy2?.hp > 0) { B.phase = 'hedef'; B.hk = k; B.hsel = B.hsel || 0; efekt('sec', .3); }
+      else turn({ t: 'move', k });
+    }
+  } else if (B.phase === 'hedef') { // iki kişilik: hangi rakibe
+    if (['left', 'right', 'up', 'down'].some(pressed)) { B.hsel = 1 - B.hsel; efekt('sec', .3); }
+    if (pressed('b')) B.phase = 'moves';
+    else if (pressed('a')) turn({ t: 'move', k: B.hk, hedef: B.hsel ? 'enemy2' : 'enemy' });
   }
 }
 
@@ -1496,7 +1529,7 @@ function drawWorld() {
   const ents = npcs.filter((n) => !n.gone).map((n) => ({ y: n.y * TP, d: () => (n.hayvan ? drawKopek(n.x * TP - cx, n.y * TP - cy, -1, ((TIME * 2) | 0) % 2) : drawChar(n.skin, n.x * TP - cx, n.y * TP - cy - 6, n.dir, 0)) }));
   const frame = P.moving ? ((P.step % 2) * 2 + (P.t > .5 ? 1 : 0)) % 4 : 0;
   const L = lider();
-  if (L && !gez && !misafirMi() && !(F.x === P.x && F.y === P.y)) {
+  if (L && !gez && !(F.x === P.x && F.y === P.y)) {
     const fx = lerp(F.fx, F.x, t) * TP, fy = lerp(F.fy, F.y, t) * TP;
     if (SPECIES[L.sp]?.karart) ents.push({ y: -1e9, d: () => karaAura(fx - cx + TP / 2, fy - cy + TP / 2) });
     ents.push({ y: fy, d: () => {
@@ -1823,6 +1856,12 @@ function drawChoice() {
 }
 function drawBattle() {
   const V = B.v, e = V.enemy, m = V.me, ox = (SW - 480) / 2;
+  if (B.ortak) {
+    const fl = (B.flashE > 0 || B.flashM > 0) ? B.flashC : null;
+    drawOrtak({ e1: B.eGone ? null : sahne(e, B.eShow), e2: sahne(B.enemy2), ben: sahne(m, B.mShow), ark: sahne(B.ally), arkAd: ON.karsi?.ad || 'Arkadaş', hedef: B.phase === 'hedef' ? B.hsel : null, flash: fl === B.enemy ? 'e1' : fl === B.enemy2 ? 'e2' : fl === B.me ? 'ben' : fl === B.ally ? 'ark' : null, ball: B.ball });
+    if (B.opt.boss === 'habibe') drawFinalIsik();
+    return drawBattleAlt(V, m);
+  }
   const grd = g.createLinearGradient(0, 0, 0, SH); grd.addColorStop(0, '#2b2350'); grd.addColorStop(.6, '#5b4a7a'); grd.addColorStop(1, '#8a7a5a');
   g.fillStyle = grd; g.fillRect(0, 0, SW, SH);
   g.save(); g.translate(ox, 0);
@@ -1838,18 +1877,17 @@ function drawBattle() {
       g.fillStyle = INK; g.fillRect(-6, -2, 28, 3); g.fillRect(-6, 5, 20, 3); g.restore();
     } else if (!((B.flashE * 10 | 0) % 2)) drawMon(e.sp, 304, 52 + Math.sin(TIME * 3) * 3, 112, false);
   }
-  if (B.ortak) { // ikinci rakip arkada-solda, misafirin yaratığı bizimkinin yanında
-    if (B.enemy2?.hp > 0) { drawMon(B.enemy2.sp, 226, 66, 84, false); box(8, 104, 200, 44); text(B.enemy2.name, 22, 114, INK, 13); text('Sv' + B.enemy2.lvl, 194, 114, INK, 13, 'right'); hpBar(22, 134, 172, B.enemy2.hp, B.enemy2.max); }
-    if (B.ally?.hp > 0) drawMon(B.ally.sp, 150, 196, 96, true);
-    if (B.ally) { box(216, 140, 256, 46); text(`${ON.karsi?.ad || 'Arkadaş'}: ${B.ally.name}`, 230, 150, INK, 13); text('Sv' + B.ally.lvl, 458, 150, INK, 13, 'right'); hpBar(230, 170, 228, B.ally.hp, B.ally.max); }
-  }
-  if (!((B.flashM * 10 | 0) % 2)) drawMon(m.sp, (B.ortak ? 30 : 60) + Math.sin(TIME * 60) * B.shake * 20, 168, B.ortak ? 116 : 128, true);
+  if (!((B.flashM * 10 | 0) % 2)) drawMon(m.sp, 60 + Math.sin(TIME * 60) * B.shake * 20, 168, 128, true);
   box(8, 14, 256, 86); text(e.name, 26, 28, INK, 16); text('Sv' + e.lvl, 246, 28, INK, 16, 'right'); stTag(V.eSt, 30 + typeTag(e.tip, 26, 52), 52); hpBar(134, 80, 112, B.eShow, V.eMax);
   box(216, 188, 256, 110); text(m.name, 234, 202, INK, 16); text('Sv' + m.lvl, 454, 202, INK, 16, 'right'); stTag(V.mSt, 238 + typeTag(m.tip, 234, 226), 226);
   hpBar(338, 232, 116, B.mShow, V.mMax); text(`${Math.ceil(B.mShow)}/${V.mMax}`, 454, 250, INK, 16, 'right');
   g.fillStyle = '#5a8fe0'; g.fillRect(234, 278, 220 * clamp(m.xp / xpNext(m.lvl), 0, 1), 4);
   g.restore();
   if (B.opt.boss === 'habibe') drawFinalIsik();
+  drawBattleAlt(V, m);
+}
+// savaşın alt kısmı: mesaj kutusu / menü / hareketler / hedef
+function drawBattleAlt(V, m) {
   if (ch) return;
   if (B.q.length && typeof B.q[0] === 'string') return msgBox('', B.q[0], B.shown);
   if (B.phase === 'bekle') return msgBox('', tf("{0} hamlesini seçiyor... ({1})", ON.karsi?.ad || 'Arkadaşın', Math.max(0, 30 - B.beklT | 0)), 9999);
@@ -1863,6 +1901,11 @@ function drawBattle() {
     B.me.moves.forEach((k, i) => text((i === B.sel ? '▶' : '  ') + MOVES[k].ad, 24 + (i & 1) * 300, y0 + 14 + (i >> 1) * 30));
     const mv = MOVES[B.me.moves[B.sel]], w = typeTag(mv.tip, 24, y0 + 74); text(moveLine(mv) + ' · X: geri', 32 + w, y0 + 75, '#666', 13);
     const d = moveDesc(mv); if (d) text(d, 24, y0 + 94, RED, 13);
+  } else if (B.phase === 'hedef') {
+    const h = B.hsel ? B.enemy2 : B.enemy;
+    box(0, y0, SW, 118); text(tf("{0}: hangisine?", MOVES[B.hk].ad), 24, y0 + 16, RED, 16);
+    text(`◀  ${tr(h.name)}  ▶`, SW / 2, y0 + 48, INK, 22, 'center');
+    text('← → seç · Space onayla · X geri', SW / 2, y0 + 88, '#666', 13, 'center');
   }
 }
 function drawTrans() {
@@ -2205,7 +2248,7 @@ function lobiSenk() { // menüdeyken her kare
   if (ON.rol === 'host') ON.durum = { ad: (P.ad && P.ad !== 'Sen' ? P.ad : null) || kayitOku(+localStorage.getItem('kampus2d-son') || 1)?.P.ad || 'Host', mode, basladi: LOBI.basladi };
   else {
     ON.durum = { ad: LOBI.secim?.ad || '...', look: LOBI.secim?.look, hazir: LOBI.hazir, lider: null, li: -1 };
-    if (LOBI.hazir && !LOBI.girdi && ON.karsi?.basladi && OYUNDA(ON.karsi.mode)) misafirBasla();
+    if (LOBI.hazir && !LOBI.girdi && ON.karsi?.basladi && (OYUNDA(ON.karsi.mode) || (ON.karsi.mode === 'intro' && LOBI.secim?.tur === 'yeni'))) misafirBasla();
   }
   const key = JSON.stringify([ON.bagli, ON.karsi?.ad, ON.karsi?.hazir, ON.karsi?.basladi, ON.karsi?.mode === 'menu', OYUNDA(ON.karsi?.mode), ON.hata]);
   if (key !== LOBI.key && lobiAcik()) { LOBI.key = key; lobiCiz(); }
@@ -2221,7 +2264,9 @@ async function misafirBasla() {
     oyuncuCiz(S.look); gez = null; P.gizli = false; menu.classList.remove('acik'); mode = 'world'; cv.focus(); muzik('gece');
   }
   if (K.gx != null) { P.x = P.fx = K.gx; P.y = P.fy = K.gy; }
-  menuPanel.dataset.lobi = ''; toast(tf("🌐 {0} ile oyundasın! O önde, sen arkasında.", K.ad));
+  takipSnap(); menuPanel.dataset.lobi = '';
+  if (K.mode === 'intro' && S.tur === 'yeni') introBasla(); // host hikâyeyi baştan başlattı: misafir de açılışı izler
+  else toast(tf("🌐 {0} ile oyundasın! Serbestçe gezebilirsin.", K.ad));
   gonder({ t: 'merhaba', ad: P.ad });
 }
 // misafirin ilk yaratığı: host'unki gelince (ya da host kayıttan başladıysa hemen) seçer

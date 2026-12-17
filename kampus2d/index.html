@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Işık'ta Karanlık — Kampüs</title>
+<style>
+  @font-face { font-family: 'Piksel'; src: url('../assets/2d/font/PixelifySans.ttf'); }
+  html, body { margin: 0; height: 100%; background: #120e18; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; font-family: 'Piksel', 'Courier New', monospace; color: #f4ecd8; }
+  #c { outline: none; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  #yukle { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; background: #120e18; }
+  /* karakter oluşturma */
+  #olustur { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 30%, #2b2350, #120e18 70%); }
+  #olustur.acik { display: flex; }
+  .kutu { background: #f4ecd8; color: #22182a; border: 4px solid #22182a; box-shadow: inset 0 0 0 3px #c9a46a, 0 12px 40px #000; padding: 22px 26px; width: min(720px, 94vw); }
+  .kutu h1 { margin: 0 0 4px; font-size: 30px; color: #a5432f; letter-spacing: 1px; }
+  .kutu p { margin: 0 0 14px; font-size: 16px; color: #5b4a55; }
+  .kutu label { font-size: 16px; display: block; margin: 10px 0 6px; }
+  .kutu input { font: inherit; font-size: 20px; padding: 6px 10px; border: 3px solid #22182a; background: #fffaf0; width: 260px; }
+  #yarat { display: grid; grid-template-columns: 210px 1fr; gap: 18px; align-items: start; }
+  #onizleme { background: radial-gradient(circle at 50% 40%, #3a2f6a, #1b1630); border: 4px solid #22182a; padding: 10px; text-align: center; }
+  #onc { width: 180px; height: 180px; image-rendering: pixelated; display: block; margin: 0 auto 6px; }
+  #onizleme button { font: inherit; font-size: 14px; background: #f4ecd8; border: 3px solid #22182a; padding: 3px 8px; cursor: pointer; margin: 3px 2px; }
+  #ayarlar { display: grid; grid-template-columns: 96px 1fr; gap: 7px 10px; align-items: center; max-height: 330px; overflow: auto; padding-right: 4px; }
+  #ayarlar .et { font-size: 15px; }
+  #ayarlar .sec { display: flex; flex-wrap: wrap; gap: 5px; }
+  #ayarlar .hap { font: inherit; font-size: 13px; padding: 3px 9px; background: #fffaf0; border: 2px solid #c9b48e; cursor: pointer; color: #22182a; }
+  #ayarlar .hap.on { background: #a5432f; border-color: #22182a; color: #fff; }
+  #ayarlar .renk { width: 24px; height: 24px; border: 2px solid #c9b48e; cursor: pointer; padding: 0; }
+  #ayarlar .renk.on { border: 3px solid #22182a; outline: 2px solid #a5432f; }
+  .alt-satir { display: flex; gap: 14px; align-items: end; margin-top: 10px; }
+  #basla { margin-top: 16px; font: inherit; font-size: 22px; padding: 8px 22px; background: #a5432f; color: #fff; border: 3px solid #22182a; cursor: pointer; }
+  #basla { margin-top: 0; white-space: nowrap; }
+  .alt-satir > div:last-child { display: flex; gap: 10px; margin-left: auto; }
+  .alt-satir input { width: 200px; }
+  .alt-satir #basla, .alt-satir #devam { font-size: 16px; padding: 8px 14px; }
+  #devam { margin: 0; white-space: nowrap; font: inherit; font-size: 18px; padding: 8px 22px; background: #3f9a43; color: #fff; border: 3px solid #22182a; cursor: pointer; }
+  /* ana menü: arkada kampüs kayar */
+  #menu { position: fixed; inset: 0; display: none; align-items: center; justify-content: flex-start; padding-left: 7vw; pointer-events: none; }
+  #menu.acik { display: flex; }
+  #menu { background: linear-gradient(90deg, rgba(8,6,16,.85) 0%, rgba(8,6,16,.45) 38%, rgba(8,6,16,0) 65%), url('../assets/2d/menu-arka.webp') center / cover no-repeat; }
+  #menu::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0,0,0,.55)); }
+  #menu .sol, #menu-panel { position: relative; z-index: 1; }
+  #menu .sol { pointer-events: auto; display: flex; flex-direction: column; gap: 10px; width: 300px; }
+  #menu h1 { margin: 0; font-size: 46px; line-height: 1; color: #ffd98a; text-shadow: 4px 4px 0 #a5432f, 8px 8px 0 #22182a; letter-spacing: 2px; }
+  #menu .alt { margin: 6px 0 18px; color: #c8c0e0; font-size: 16px; text-shadow: 2px 2px 0 #000; }
+  #menu .sol button { font: inherit; font-size: 21px; text-align: left; padding: 9px 18px; background: #f4ecd8; color: #22182a; border: 3px solid #22182a; box-shadow: 4px 4px 0 #22182a; cursor: pointer; }
+  #menu .sol button:hover, #menu .sol button:focus { background: #ffd98a; transform: translateX(6px); outline: none; }
+  #menu #m-devam { background: #3f9a43; color: #fff; }
+  #menu #m-online { background: #2b6fa8; color: #fff; }
+  #lobi-kutu { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 40; background: #1a1424ee; color: #f4ecd8; border: 3px solid #2b9fd6; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; font-family: Piksel, monospace; min-width: 360px; }
+  #lobi-kutu input { font: inherit; padding: 6px; background: #f4ecd8; color: #22182a; border: 0; }
+  #lobi-kutu button { font: inherit; padding: 4px 12px; margin-right: 6px; cursor: pointer; }
+  #lobi-kutu small { opacity: .7; }
+  #menu-panel { pointer-events: auto; margin-left: 40px; width: min(520px, 50vw); }
+  #menu-panel:empty { display: none; }
+  #menu-panel, #ayar-ekran .kutu { background: #f4ecd8; color: #22182a; border: 4px solid #22182a; box-shadow: inset 0 0 0 3px #c9a46a, 0 12px 40px #000; padding: 16px 20px; }
+  #menu-panel h3 { margin: 0 0 10px; color: #a5432f; font-size: 22px; }
+  #menu-panel p { margin: 6px 0; font-size: 15px; }
+  .yuva { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 2px dashed #c9b48e; }
+  .yuva b { width: 64px; } .yuva span { flex: 1; font-size: 14px; color: #5b4a55; }
+  .yuva button { font: inherit; font-size: 15px; padding: 4px 12px; background: #a5432f; color: #fff; border: 2px solid #22182a; cursor: pointer; }
+  .yuva button.sil { background: #5b4a55; } .yuva button:disabled { opacity: .35; cursor: default; }
+  #ayar-ekran { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10,8,20,.6); }
+  #ayar-ekran.acik { display: flex; }
+  #ayar-ekran .kutu { width: min(520px, 92vw); padding: 18px 24px; }
+  #ayar-govde { display: grid; grid-template-columns: 120px 1fr; gap: 10px 12px; align-items: center; margin: 12px 0 16px; }
+  #ayar-govde .sec { display: flex; flex-wrap: wrap; gap: 5px; }
+  #ayar-govde .hap { font: inherit; font-size: 14px; padding: 3px 10px; background: #fffaf0; border: 2px solid #c9b48e; cursor: pointer; color: #22182a; }
+  #ayar-govde .hap.on { background: #a5432f; border-color: #22182a; color: #fff; }
+  #ayar-govde input[type=range] { width: 100%; accent-color: #a5432f; }
+  #ayar-kapat, #olustur-geri { font: inherit; font-size: 17px; padding: 6px 18px; background: #22182a; color: #fff; border: 3px solid #22182a; cursor: pointer; }
+  #olustur-geri { background: #5b4a55; font-size: 16px; padding: 8px 14px; }
+  #yardim { position: fixed; bottom: 6px; left: 0; right: 0; text-align: center; font-size: 13px; color: #8d84a0; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="yukle">Kampüs haritası yükleniyor...</div>
+<div id="olustur">
+  <div class="kutu">
+    <h1>IŞIK'TA KARANLIK</h1>
+    <p>Bir gece kampüsün ışıkları gitti. Karanlıkta yaratıklar ortaya çıktı. Önce kendini yarat:</p>
+    <div id="yarat">
+      <div id="onizleme">
+        <canvas id="onc" width="16" height="16"></canvas>
+        <button id="don-sol">◀</button><button id="don-sag">▶</button><button id="rastgele">Rastgele</button>
+      </div>
+      <div id="ayarlar"></div>
+    </div>
+    <div class="alt-satir">
+      <div><label>Adın</label><input id="ad" maxlength="12" value="" placeholder="ör. Eren"></div>
+      <div><button id="olustur-geri">◀ Menü</button><button id="basla">Kampüse gir ▶</button></div>
+    </div>
+    <p style="margin:14px 0 0;font-size:11px">Harita: © OpenStreetMap katkıda bulunanlar (ODbL) · Şile Hikâyeleri · Grafik: Ninja Adventure (Pixel-Boy &amp; AAA, CC0) · Font: Pixelify Sans (OFL)</p>
+  </div>
+</div>
+<div id="menu">
+  <div class="sol">
+    <h1>IŞIK'TA<br>KARANLIK</h1>
+    <div class="alt">Bir gece kampüsün ışıkları gitti...</div>
+    <button id="m-devam">Devam et</button>
+    <button id="m-yeni">Yeni oyun</button>
+    <button id="m-kayit">Kayıtlar</button>
+    <button id="m-ayar">Ayarlar</button>
+    <button id="m-online">Online 🌐</button>
+    <button id="m-kredi">Krediler</button>
+  </div>
+  <div id="menu-panel"></div>
+</div>
+<div id="ayar-ekran"><div class="kutu"><h1 style="margin:0;color:#a5432f;font-size:26px">Ayarlar</h1><div id="ayar-govde"></div><button id="ayar-kapat">Tamam ✔</button></div></div>
+<div id="yardim">Oklar/WASD yürü · Shift koş · Space konuş/onayla · X geri · T takım · Q telefon · H Gofret · G scooter · N ses · M harita · F2 editör</div>
+<script type="module" src="./src/oyun.js"></script>
+</body>
+</html>

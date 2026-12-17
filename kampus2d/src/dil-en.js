@@ -972,5 +972,15 @@ export default {
 "{0}: hangisine?": "{0}: which one?",
 "← → seç · Space onayla · X geri": "← → pick · Space confirm · X back",
 "Konuşmaları {0} başlatıyor.": "{0} starts the conversations.",
-"🌐 {0} ile oyundasın! Serbestçe gezebilirsin.": "🌐 You're playing with {0}! Feel free to roam."
+"🌐 {0} ile oyundasın! Serbestçe gezebilirsin.": "🌐 You're playing with {0}! Feel free to roam.",
+"{0} şu an meşgul.": "{0} is busy right now.",
+"{0} kabul etmedi.": "{0} declined.",
+"{0}, {1} ile savaşa giriyor. Bu savaş 2 kişilik. Katılıyor musun?": "{0} is about to battle {1}. This battle needs 2 players. Will you join?",
+"Evet, geliyorum!": "Yes, I'm coming!",
+"Savaş başlamadı.": "The battle didn't start.",
+"Bu savaş 2 kişilik! {0} de onaylarsa başlar.": "This battle needs 2 players! It starts once {0} agrees too.",
+"Davet et ({0})": "Invite {0}",
+"Vazgeçtin.": "You backed out.",
+"{0} cevap vermedi.": "{0} didn't answer.",
+"{0} onayı bekleniyor... (X vazgeç)": "Waiting for {0} to agree... (X to cancel)"
 };

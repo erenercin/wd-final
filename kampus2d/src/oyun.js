@@ -521,7 +521,7 @@ function onlineGuncelle(dt) {
     for (const o of olaylar()) {
       if (o.t === 'merhaba') { toast(tf("🌐 {0} lobiye katıldı!", o.ad)); efekt('rozet', .6); }
       if (o.t === 'hamle' && B?.ortak && o.tur === B.tur && B.ally?.moves.includes(o.k)) { B.allyHamle = o.k; B.allyHedef = o.h || null; }
-      if (o.t === 'vahsi' && mode === 'world' && !dlg && !ch && !B && !gez && !ed && yasayan()) startWild(); // misafir otta yürüdü
+      if (o.t === 'davet_cevap' && DAVET) { const d = DAVET; DAVET = null; if (o.ok) beginTrans(() => battle(d.foes, d.trainer, { ...d.opt, onay: true })); else davetIptal(o.mesgul ? tf("{0} şu an meşgul.", ON.karsi?.ad || 'Arkadaşın') : tf("{0} kabul etmedi.", ON.karsi?.ad || 'Arkadaşın'), d.opt); }
     }
   } else {
     const li = team.findIndex((c) => c.hp > 0);
@@ -535,6 +535,10 @@ function onlineGuncelle(dt) {
         if (o.hedef && hedefGerek(k)) return choose(tf("{0}: hangisine?", MOVES[k].ad), [{ label: o.hedef[0], value: 'enemy' }, { label: o.hedef[1], value: 'enemy2' }], (h) => gonder({ t: 'hamle', k, h: h || 'enemy', tur: o.tur }), { cancel: false });
         gonder({ t: 'hamle', k, tur: o.tur });
       }, { cancel: false, info: (k) => moveInfo(k) }); } }
+      if (o.t === 'davet') {
+        if (mode !== 'world' || dlg || ch || !yasayan()) gonder({ t: 'davet_cevap', ok: false, mesgul: true });
+        else { efekt('unlem'); choose(tf("{0}, {1} ile savaşa giriyor. Bu savaş 2 kişilik. Katılıyor musun?", ON.karsi?.ad || 'host', o.trainer), [{ label: 'Evet, geliyorum!', value: 1 }, { label: 'Hayır', value: 0 }], (v) => gonder({ t: 'davet_cevap', ok: !!v }), { cancel: false }); }
+      }
       if (o.t === 'savas_bitti') { if (o.c && team[o.li]) Object.assign(team[o.li], o.c); toast(o.sonuc === 'lose' ? 'Kaybettiniz... çaycıya!' : 'Savaş bitti!'); if (o.sonuc === 'lose') team.forEach(iyiles); kaydet(); }
     }
     if (K?.sv && mode === 'world' && !dlg) { mode = 'izle'; muzik('savas'); }
@@ -560,6 +564,7 @@ function onlineHUD() {
   const t = ON.rol === 'host' ? tf("🌐 LOBİ {0} · {1}", ON.kod, ON.bagli ? (ON.karsi?.ad || 'arkadaş') + ' bağlı' : 'arkadaş bekleniyor') : `🌐 ${ON.kod} · ${ON.bagli ? (ON.karsi?.ad || 'host') + ' bağlı' : 'bağlantı yok...'}`;
   g.font = FONT(12); const w = g.measureText(t).width + 16;
   g.fillStyle = 'rgba(18,14,24,.82)'; g.fillRect(SW - w - 8, SH - 30, w, 22); text(t, SW - 16, SH - 27, ON.bagli ? '#9fe0ff' : '#ffb0a0', 12, 'right');
+  if (DAVET && mode === 'world') msgBox('', tf("{0} onayı bekleniyor... (X vazgeç)", ON.karsi?.ad || 'Arkadaşın'), 9999, null);
   if (misafirMi() && ON.karsi?.dlg && !dlg && mode === 'world') { const [sp, s] = splitLine(ON.karsi.dlg); msgBox(sp, s, 9999, null); }
 }
 // iki kişilik savaş sahnesi (host da misafir de bunu çizer). Rakipler sağ üstte yan yana, bilgileri sol üstte;
@@ -910,6 +915,7 @@ function drawArsiv() {
 
 
 function updWorld(dt) {
+  if (DAVET) { DAVET.t += dt; if (pressed('b') || DAVET.t > 30 || !ON.bagli) davetIptal(DAVET.t > 30 || !ON.bagli ? tf("{0} cevap vermedi.", ON.karsi?.ad || 'Arkadaşın') : tr('Vazgeçtin.'), DAVET.opt); return; }
   if (!gez && (otoT += dt) > 20 && !P.moving) { otoT = 0; kaydet(); }
   if (P.moving) {
     P.t += dt / P.speed;
@@ -967,10 +973,10 @@ function arrived() {
 const RAKIP = { mangal: 'semender', semender: 'sarmasik', sarmasik: 'mangal' };
 // ilk karşılaşmada Efe'yin yaratığı yeni alındığı için tip hareketini henüz bilmiyor (adil açılış)
 const ILK = { semender: ['kuyruk', 'kaygan'], sarmasik: ['dolan', 'polen'], mangal: ['kafa', 'duman'] };
-// misafir: kapılar ve çıkış çalışır; uzun otta karşılaşmayı host başlatır (iki kişilik savaş)
+// misafir: kapılar ve çıkış çalışır; uzun otta kendi başına savaşır (NPC savaşları host'ta, iki kişilik)
 function misafirVardi() {
   if (deko[idx(P.x, P.y)] === DK.CIKIS) return disariCik();
-  if (ter[idx(P.x, P.y)] === T.UZUN && yasayan() && Math.random() < 0.12) gonder({ t: 'vahsi' });
+  if (ter[idx(P.x, P.y)] === T.UZUN && yasayan() && Math.random() < 0.12) startWild(); // otta herkes kendi başına avlanır
 }
 function interact(x, y) {
   if (misafirMi() && npcAt(x, y)) return toast(tf("Konuşmaları {0} başlatıyor.", ON.karsi?.ad || 'host'));
@@ -1184,7 +1190,17 @@ function startWild() {
   beginTrans(() => battle([make(k, 2 + (Math.random() * 4 | 0))], null));
 }
 function beginTrans(cb) { mode = 'trans'; transT = 0; transCb = cb; }
+// online: NPC savaşları iki kişiliktir; ikisi de onaylarsa başlar (host sorar, misafire davet gider)
+let DAVET = null;
+function davetIptal(m, opt) { DAVET = null; if (opt?.npc) opt.npc.fighting = false; mode = 'world'; muzik('gece'); toast(m + ' ' + tr('Savaş başlamadı.')); }
 function battle(foes, trainer, opt = {}) {
+  if (trainer && !opt.onay && ortakAcik()) {
+    mode = 'world'; muzik('gece');
+    return choose(tf("Bu savaş 2 kişilik! {0} de onaylarsa başlar.", ON.karsi.ad), [{ label: tf("Davet et ({0})", ON.karsi.ad), value: 1 }, { label: 'Vazgeç', value: 0 }], (v) => {
+      if (!v) return davetIptal(tr('Vazgeçtin.'), opt);
+      DAVET = { foes, trainer, opt, t: 0 }; gonder({ t: 'davet', trainer });
+    }, { cancel: false });
+  }
   mode = 'battle'; P.scooter = false;
   foes.forEach((c) => goruldu(c.sp));
   if (!opt.boss && !opt.efsane) muzik(trainer ? 'egitmen' : 'savas');
@@ -1192,7 +1208,7 @@ function battle(foes, trainer, opt = {}) {
   const me = team.find((c) => c.hp > 0);
   B = { foes, trainer, enemy: foes[0], me, q: [], phase: 'q', sel: 0, shown: 0, eShow: foes[0].hp, mShow: me.hp, flashE: 0, flashM: 0, shake: 0, ball: 0, eGone: false };
   B.v = view(); B.opt = opt;
-  if (ortakAcik() && !opt.efsane) { // iki kişilik: misafirin yaratığı yanımızda, rakip iki yaratık çıkarır
+  if (opt.onay && ortakAcik()) { // iki kişilik NPC savaşı: misafirin yaratığı yanımızda, rakip iki yaratık çıkarır
     const al = JSON.parse(JSON.stringify(ON.karsi.lider)); resetStg(al);
     if (foes.length === 1) { const e2 = make(vahsiTur(), Math.max(2, foes[0].lvl - 1 + (Math.random() * 3 | 0))); foes.push(e2); resetStg(e2); goruldu(e2.sp); }
     Object.assign(B, { ortak: true, ally: al, allyLi: ON.karsi.li, enemy2: foes[1] || null, tur: 1, allyHamle: null, istendi: false });
